@@ -34,6 +34,15 @@ impl RuntimeCore {
         self.transparent
     }
 
+    /// The host clears every frame to [`Self::clear_color`], so an opaque, square root fill
+    /// covering the viewport is skipped instead of painted a second time.
+    pub(crate) fn set_root_cleared(&mut self, cleared: bool) {
+        if self.paint.root_cleared != cleared {
+            self.paint.root_cleared = cleared;
+            self.commit.dirty = true;
+        }
+    }
+
     /// Set the maximum number of native `El::system_material` views this runtime admits per frame
     /// (default [`crate::MAX_NATIVE_MATERIALS`], clamped to 64), as
     /// [`App::max_native_materials`](crate::App::max_native_materials) does for a window. Visible

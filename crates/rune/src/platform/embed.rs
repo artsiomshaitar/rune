@@ -231,6 +231,8 @@ impl LayerHostCore {
         rt.set_pointer_lock_supported(false);
         rt.wall_start = Some(now);
         rt.frame.set_record_events(false);
+        // `draw_default` clears to `clear_color`, so the root's own fill needn't paint again.
+        rt.set_root_cleared(true);
         let Some(attached) = &self.surface else { return };
         if rt.srgb_blend() == self.renderer.srgb_blend() {
             let target_format = crate::window::blend_target(attached.config.format, rt.srgb_blend());

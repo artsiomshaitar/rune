@@ -15,6 +15,10 @@ pub(crate) struct PaintState {
     pub(crate) drawn: Vec<[f32; 4]>,
     /// Gamma-space (sRGB) blending for translucent fills, shadows and blurs (on by default).
     pub(in crate::runtime) srgb_blend: bool,
+    /// The host clears every frame to [`RuntimeCore::clear_color`], so a plain root fill covering
+    /// the viewport needn't be painted over it again. Off by default: a caller drawing the
+    /// instances itself may clear to anything.
+    pub(super) root_cleared: bool,
     /// The shell shows native views for the first `max_native_materials` of `materials`; their
     /// elements skip their fill and cut their shadows out of their interior.
     pub(super) native_materials: bool,
@@ -173,6 +177,7 @@ impl PaintState {
             inh_cold: Vec::new(),
             drawn: Vec::new(),
             srgb_blend: true,
+            root_cleared: false,
             native_materials: false,
             wayland_blur_materials: false,
             #[cfg(any(test, all(target_os = "windows", feature = "windows-system-material")))]
