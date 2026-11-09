@@ -398,7 +398,7 @@ impl<S: 'static> Runtime<S> {
         let (core, mut app) = self.split_mut();
         core.physical_key_input(&mut app, event, key, base);
     }
-    #[cfg_attr(any(target_os = "windows", target_os = "ios", target_os = "android"), allow(dead_code))]
+    #[cfg_attr(any(target_os = "windows", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
     #[inline(always)]
     pub(crate) fn physical_with_fallback(&mut self, event: PhysicalInput, key: Option<KeyEvent>) -> bool {
         let (core, mut app) = self.split_mut();

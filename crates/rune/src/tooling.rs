@@ -194,7 +194,7 @@ pub fn extra_args() -> &'static [String] {
     EXTRA.get().map_or(&[], |v| v.as_slice())
 }
 
-#[cfg_attr(not(any(target_os = "macos", target_os = "ios", test)), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "macos", target_os = "ios", target_os = "tvos", test)), allow(dead_code))]
 pub(crate) fn runtime_for<S: 'static>(spec: &AppSpec<S>, state: S, size: (f32, f32), env: Env, waker: Waker) -> Runtime<S> {
     runtime_for_configured(spec, state, size, env, waker, None)
 }

@@ -9,7 +9,7 @@ mod present;
 mod warm;
 mod work;
 
-#[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
 use warm::{deliver_layer_ime, sync_layer_ime};
 #[cfg(test)]
 use warm::layer_resize_scale;
@@ -58,7 +58,7 @@ impl OverlayCore {
     /// connection so nothing queues for the first show.
     fn drain_hidden(&mut self, app: &mut dyn OverlayApp) {
         self.poll_pending_layer(app);
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         {
             let closed = match self.surface.live_mut().map(|l| &mut l.backing) {
                 Some(Backing::Layer(layer)) => layer.drain().map(|kind| (kind, layer.close_reason().map(str::to_owned))),
@@ -84,7 +84,7 @@ impl OverlayCore {
 
     /// One input event a layer or XWayland surface read on its own connection.
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(in crate::overlay) fn surface_input(&mut self, app: &mut dyn OverlayApp, input: crate::platform::layer_shell::Input) {
         use crate::platform::layer_shell::Input;
         let _input = (!matches!(input, Input::Focus(_))
@@ -208,12 +208,12 @@ impl OverlayCore {
                 crate::input::host_events::sync_ime(window, app.rt_mut(), &mut self.ime, focused);
                 false
             }
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
             Backing::Layer(layer) => {
                 let focused = layer.has_keyboard_focus();
                 sync_layer_ime(app.rt_mut(), &mut self.ime, focused, |step| layer.sync_ime(step))
             }
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
             Backing::Xwayland(_) => false,
         }
     }
@@ -268,9 +268,9 @@ impl OverlayCore {
         let ime_queued = self.sync_ime(app);
         // Hit regions paint nothing, so a frame can change only them (a full-screen drawing
         // surface turning on); no presentation follows to commit them.
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if self.publish_regions(app.rt()) && let Some(Live { backing: Backing::Layer(layer), .. }) = self.surface.live_mut() { layer.commit(); }
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
         self.publish_regions(app.rt());
         self.meter.redraw(true);
         self.dirty = ime_queued;

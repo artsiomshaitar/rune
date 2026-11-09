@@ -133,7 +133,7 @@ impl Host {
             self.app.file_dialog_cancel(&mut self.file_dialog);
             self.app.rt_mut().cancel_pointer();
             self.files = FileDrop::default();
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
             {
                 self.cancel_wayland_activation();
                 self.wayland_drop_closed();
@@ -181,7 +181,7 @@ impl Host {
             self.native_handle.native.number.store(0, Ordering::Release);
             let rt = self.app.rt_mut();
             rt.set_window_backdrop(crate::WindowBackdrop::None);
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
             {
                 rt.set_window_backdrop_supported_mask(0);
                 rt.set_wayland_blur_materials(false);
@@ -189,7 +189,7 @@ impl Host {
             }
         } else if let Some(w) = self.win.as_mut() {
             w.stop_pacing();
-            #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+            #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
             let _ = w.native.poll_pace.step(crate::window::poll_pace::PollPaceEvent::Reset);
             w.backoff_step(BackoffEvent::Lapsed);
             w.presented = None;
@@ -226,7 +226,7 @@ impl Host {
     /// cursor back to normal, and the native window hidden. No event loop is needed, so a window
     /// that loses its surface does the same from `draw` (`Host::replace_lost_surface`).
     pub(in crate::window) fn wind_down(&mut self) {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         self.cancel_wayland_activation();
         self.reset_frame_hold();
         #[cfg(target_os = "windows")]
@@ -294,11 +294,11 @@ impl Host {
         rt.set_window_backdrop(crate::WindowBackdrop::None);
         #[cfg(any(
             target_os = "windows",
-            all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))
+            all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))
         ))]
         {
             rt.set_window_backdrop_supported_mask(0);
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
             rt.set_wayland_blur_materials(false);
             rt.set_backdrop_opaque_fallback(false);
         }

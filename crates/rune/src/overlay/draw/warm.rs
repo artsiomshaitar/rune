@@ -63,7 +63,7 @@ impl OverlayCore {
 /// updates the runtime via `RuntimeCore::set_viewport`, both of which take `window_scale()`
 /// rather than `env.scale` (`window_scale * zoom`).
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 pub(super) fn layer_resize_scale(rt: &RuntimeCore) -> f32 {
@@ -73,7 +73,7 @@ pub(super) fn layer_resize_scale(rt: &RuntimeCore) -> f32 {
 /// Routes a layer-shell IME event into the runtime, invalidating `ImeSync`'s cached cursor area
 /// on `Enabled`/`Disabled` just like `host_events::ime` does for winit windows.
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 pub(super) fn deliver_layer_ime(
@@ -90,7 +90,7 @@ pub(super) fn deliver_layer_ime(
 /// Computes the next `ImeStep` for a layer-shell overlay, hands it to `apply`, and forwards any
 /// immediate `Ime::Enabled`/`Disabled` transition into `rt`.
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 pub(super) fn sync_layer_ime(

@@ -17,9 +17,9 @@ pub(crate) fn covered_step<S: 'static>(rt: &mut Runtime<S>) { rt.covered_wake();
 
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn is_wayland(event_loop: &ActiveEventLoop) -> bool {
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     return winit::platform::wayland::ActiveEventLoopExtWayland::is_wayland(event_loop);
-    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
     {
         let _ = event_loop;
         false

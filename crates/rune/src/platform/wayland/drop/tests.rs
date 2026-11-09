@@ -684,7 +684,7 @@ fn parse_uri_list_handles_rfc2483_encoding_and_rejects_invalid_entries() {
     ]);
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 #[test]
 fn watch_drop_joins_the_reader_thread_so_a_foreign_display_can_close() -> std::io::Result<()> {
     use std::os::unix::net::UnixStream;
@@ -710,7 +710,7 @@ fn watch_drop_joins_the_reader_thread_so_a_foreign_display_can_close() -> std::i
     Ok(())
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 mod unix_pipe_tests {
     use std::io::Write;
     use std::os::fd::OwnedFd;

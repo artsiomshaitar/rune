@@ -161,7 +161,7 @@ fn parse_xft_scale(resources: &str) -> f32 {
     }
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 mod native {
     use std::num::NonZeroU32;
     use std::os::fd::AsRawFd;
@@ -554,7 +554,7 @@ mod native {
     }
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 pub(crate) use native::XwaylandSurface;
 
 #[cfg(test)]

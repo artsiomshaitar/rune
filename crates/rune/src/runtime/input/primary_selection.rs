@@ -37,7 +37,7 @@ impl RuntimeCore {
 
     /// Called when the compositor cancels our owned primary-selection source so re-selecting
     /// identical text publishes it again.
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn primary_selection_lost(&mut self) {
         self.edit.primary.written = None;
     }

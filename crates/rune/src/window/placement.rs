@@ -299,7 +299,7 @@ fn monitor_work_area(
     {
         crate::platform::win32::work_area(monitor).unwrap_or(fallback)
     }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     {
         use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
         let wayland = matches!(window.window_handle().map(|h| h.as_raw()), Ok(RawWindowHandle::Wayland(_)));
@@ -312,7 +312,7 @@ fn monitor_work_area(
     #[cfg(not(any(
         target_os = "macos",
         target_os = "windows",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))
+        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))
     )))]
     {
         fallback

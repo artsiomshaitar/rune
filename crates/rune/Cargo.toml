@@ -165,11 +165,11 @@ image = { workspace = true, features = ["png"] }
 png = { workspace = true }
 pollster = { workspace = true }
 
-[target.'cfg(all(not(target_arch = "wasm32"), not(target_os = "ios"), not(target_os = "android")))'.dependencies]
+[target.'cfg(all(not(target_arch = "wasm32"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))'.dependencies]
 arboard = { version = "3.6", default-features = false, features = ["wayland-data-control"] }
 
 # Pasted images on Windows and Linux; macOS reads the pasteboard's PNG or TIFF itself.
-[target.'cfg(any(target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")))))'.dependencies]
+[target.'cfg(any(target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "android")))))'.dependencies]
 arboard = { version = "3.6", default-features = false, features = ["wayland-data-control", "image-data"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
@@ -196,6 +196,12 @@ objc2-metal = { workspace = true, features = ["std", "MTLDrawable", "block2", "o
 # nor `naga/msl-out`.
 wgpu = { workspace = true, features = ["metal"] }
 
+# The tvOS shell (`rune::tvos`): a UIKit scene, its view controller, a `CAMetalLayer` and the
+# display link that drives it.
+[target.'cfg(target_os = "tvos")'.dependencies]
+objc2-ui-kit = { version = "0.3", default-features = false, features = ["std", "objc2-core-foundation", "objc2-quartz-core", "UIApplication", "UIEvent", "UIPress", "UIPressesEvent", "UIResponder", "UIScene", "UISceneDefinitions", "UISceneOptions", "UIScreen", "UITouch", "UIView", "UIViewController", "UIWindow", "UIWindowScene"] }
+objc2-quartz-core = { version = "0.3.2", default-features = false, features = ["std", "bitflags", "CALayer", "CAMetalLayer", "CADisplayLink", "CATransaction", "objc2-core-foundation"] }
+
 [target.'cfg(target_os = "macos")'.dependencies]
 accesskit_macos = { version = "0.27.2", optional = true }
 # Names for the interaction watchdog's stack samples (`tooling::interaction::stack`).
@@ -205,7 +211,7 @@ objc2-app-kit = { workspace = true, features = ["std", "bitflags", "objc2-core-f
 objc2-core-video = { workspace = true, features = ["std", "CVBase", "CVDisplayLink", "CVHostTime", "CVReturn", "objc2-core-graphics"] }
 objc2-core-graphics = { workspace = true, features = ["std", "CGColorSpace"] }
 
-[target.'cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))'.dependencies]
+[target.'cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))'.dependencies]
 raw-window-handle = "0.6"
 wayland-backend = { version = "0.3", features = ["client_system"] }
 wayland-client = "0.31"

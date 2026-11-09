@@ -104,9 +104,9 @@ pub(crate) fn diff_displays(previous: &[Display], current: &[Display]) -> Vec<Di
 enum PlatformWatch {
     #[default]
     None,
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     Wayland(crate::platform::wayland::output::OutputWatch),
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     X11,
     #[cfg(target_os = "windows")]
     Win32(win32::Win32DisplayWatch),
@@ -152,7 +152,7 @@ impl DisplayWatch {
         initial: Option<&[Display]>,
         proxy: &winit::event_loop::EventLoopProxy<crate::window::WakeEvent>,
     ) {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         {
             let _ = proxy;
             if crate::window::is_wayland(event_loop) {
@@ -198,7 +198,7 @@ impl DisplayWatch {
         #[cfg(not(any(
             target_os = "windows",
             target_os = "macos",
-            all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))
+            all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))
         )))]
         {
             let _ = proxy;
@@ -232,7 +232,7 @@ impl DisplayWatch {
     /// back to `fallback()` when `initial` is `None`) while `first_read` is empty — used for
     /// Wayland's `OutputWatch` when no output has reached its initial `done` boundary yet.
     #[cfg_attr(
-        not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+        not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
         allow(dead_code)
     )]
     pub(crate) fn seed_from_optional_first_read(
@@ -250,15 +250,15 @@ impl DisplayWatch {
 
     /// Whether a Wayland output watch is live and needs winit's `wake_on_wayland_read` enabled.
     pub(crate) fn needs_wayland_wake(&self) -> bool {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         return matches!(self.platform, PlatformWatch::Wayland(_));
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
         false
     }
 
     /// Syscall-free check whether the Wayland output watch already has unread events queued.
     pub(crate) fn has_pending_wayland_events(&self) -> bool {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if let PlatformWatch::Wayland(watch) = &self.platform {
             return watch.has_pending_events();
         }
@@ -271,7 +271,7 @@ impl DisplayWatch {
         if self.hooks.is_empty() {
             return;
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         match &mut self.platform {
             PlatformWatch::Wayland(watch) => {
                 watch.dispatch_pending();
@@ -284,7 +284,7 @@ impl DisplayWatch {
             }
             PlatformWatch::None => {}
         }
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
         let _ = event_loop;
     }
 

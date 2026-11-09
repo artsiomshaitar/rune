@@ -139,7 +139,7 @@ impl Host {
                 w.request_redraw();
             }
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         {
             let requested = self.window_backdrop;
             let transparent = self.options.transparent;
@@ -237,7 +237,7 @@ impl Host {
         }
         #[cfg(not(any(
             target_os = "windows",
-            all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))
+            all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))
         )))]
         {
             let _ = force_reapply;

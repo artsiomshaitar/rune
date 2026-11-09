@@ -166,7 +166,7 @@ fn latest_activation_input_captures_source_surface_for_keyboard_pointer_and_touc
     );
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 #[test]
 #[allow(unsafe_code)]
 fn real_libwayland_about_to_wait_dispatch_drains_serial_queue_and_closes_keymap_fds() -> std::io::Result<()> {

@@ -227,7 +227,7 @@ fn window_drag_in_window_backed_overlay_starts_drag_and_keeps_children_interacti
 
     // Bare .window_drag() header [160..300, 0..40] starts a native window drag and drains the action.
     overlay.left_button(true, Some((220.0, 20.0)));
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     {
         assert_eq!(overlay.core.test_window_drags, 0, "Linux defers mouse drag until motion crosses threshold");
         overlay.cursor_moved(230.0, 20.0);
@@ -274,7 +274,7 @@ fn window_drag_in_window_backed_overlay_starts_drag_and_keeps_children_interacti
 #[test]
 fn window_drag_double_click_is_drained_without_starting_a_second_drag() {
     let mut overlay = drag_bar_overlay(true);
-    let expected_first = u32::from(!cfg!(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))));
+    let expected_first = u32::from(!cfg!(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))));
 
     // First press starts the drag immediately off Linux, or stays deferred on Linux.
     overlay.left_button(true, Some((220.0, 20.0)));
@@ -339,7 +339,7 @@ fn window_drag_clears_capture_disarms_drag_out_and_applies_pending_input() {
     // is not held, no drag-out request remains, and deferred input applies cleanly.
     overlay.core.pending_input = Some(OverlayInput::Regions);
     overlay.left_button(true, Some((150.0, 20.0)));
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     overlay.cursor_moved(160.0, 20.0);
     assert_eq!(overlay.core.test_window_drags, 1);
     assert!(!overlay.rt.pointer_captured());
@@ -353,7 +353,7 @@ fn window_drag_without_window_backing_drains_action_without_starting_drag() {
 
     let mut overlay = drag_bar_overlay(false);
     overlay.left_button(true, Some((220.0, 20.0)));
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     overlay.cursor_moved(230.0, 20.0);
     assert_eq!(overlay.core.test_window_drags, 0, "non-window backing (e.g. Wayland layer-shell) ignores drag");
     assert_eq!(overlay.rt.take_titlebar_action(), None, "TitlebarAction::Drag must still be drained");

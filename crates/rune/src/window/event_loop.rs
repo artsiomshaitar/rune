@@ -206,7 +206,7 @@ fn run_configured(factory: Factory, args: Args, accessory: bool) -> Result<(), S
         any_shown: false, startup_error: None,
         #[cfg(target_os = "macos")]
         panic: super::panic_trap::PanicTrap::default(),
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         display_error: None,
         wayland_wake: super::wayland_wake::State::default(),
         on_display_close: Vec::new(),
@@ -221,7 +221,7 @@ fn run_configured(factory: Factory, args: Args, accessory: bool) -> Result<(), S
     // The windows' interaction timing queued its last rollups as they closed.
     crate::tooling::interaction::flush();
     let warm_shutdown = crate::render::shutdown_prewarm();
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     {
         crate::platform::wayland::primary_selection::wire::shutdown();
         crate::platform::wayland::drop::shutdown();
@@ -231,9 +231,9 @@ fn run_configured(factory: Factory, args: Args, accessory: bool) -> Result<(), S
     }
     crate::clipboard::shutdown(); // Also cover an event-loop error before `exiting`.
     crate::platform::ready_signal::clear();
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     let display_error = windows.display_error.take();
-    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
     let display_error: Option<String> = None;
     let startup_error = windows.startup_error.take();
     #[cfg(target_os = "macos")]

@@ -15,7 +15,7 @@ use crate::machine::{Attempt, Seq};
 use crate::platform::wayland::pipe::ReadOutcome;
 
 /// MIME types advertised on our `zwp_primary_selection_source_v1`.
-#[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+#[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))), allow(dead_code))]
 pub(crate) const OFFERED_MIMES: [&str; 3] = ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING"];
 
 /// Hard upper bound on a single primary-selection read or write transfer (4 MiB, matching
@@ -24,7 +24,7 @@ pub(crate) const MAX_PRIMARY_BYTES: usize = 4 * 1024 * 1024;
 
 /// Pipe-read timeout before giving up on a silent primary-selection owner (2 s, matching
 /// `drop/machine.rs::DROP_READ_TIMEOUT`).
-#[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+#[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))), allow(dead_code))]
 pub(crate) const PRIMARY_READ_TIMEOUT: Duration = Duration::from_millis(2_000);
 
 /// Cap on unclaimed `zwp_primary_selection_offer_v1` proxies retained between `data_offer` and

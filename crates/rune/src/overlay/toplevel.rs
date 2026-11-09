@@ -9,7 +9,7 @@
 use super::*;
 
 impl OverlayCore {
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(super) fn toplevel(&mut self, app: &mut dyn OverlayApp, event_loop: &ActiveEventLoop) -> Option<Live> {
         let mut attrs = Window::default_attributes()
             .with_title(self.name)
@@ -39,14 +39,14 @@ impl OverlayCore {
         self.attach(app, Backing::Window(window), scale)
     }
 
-    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
     pub(super) fn toplevel(&mut self, _app: &mut dyn OverlayApp, _event_loop: &ActiveEventLoop) -> Option<Live> {
         None
     }
 }
 
 /// Whether `window` is a Wayland toplevel, which is only ever an overlay's fallback backing.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 pub(super) fn is_toplevel(window: &Window) -> bool {
     use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
     matches!(window.window_handle().map(|h| h.as_raw()), Ok(RawWindowHandle::Wayland(_)))
@@ -55,7 +55,7 @@ pub(super) fn is_toplevel(window: &Window) -> bool {
 /// What a toplevel fallback with `input` can do: no capture exclusion, global pointer,
 /// placement or stacking, keys only as the compositor focuses it, and clicks passed through only
 /// when it takes none (`set_cursor_hittest` empties or clears the whole input region).
-#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
 pub(super) fn toplevel_capabilities(input: OverlayInput) -> crate::OverlayCapabilities {
     let unsupported = OverlaySupport::Unsupported;
     crate::OverlayCapabilities {

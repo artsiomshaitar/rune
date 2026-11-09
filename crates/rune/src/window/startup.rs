@@ -54,7 +54,7 @@ pub(super) struct Windows {
     #[cfg(target_os = "macos")]
     pub(super) panic: panic_trap::PanicTrap,
     /// Fatal Wayland display error captured while `ActiveEventLoop` is still alive.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(super) display_error: Option<String>,
     /// Scheduling state for waking winit on Wayland display reads and draining mid-turn layer events.
     pub(super) wayland_wake: wayland_wake::State,
@@ -220,9 +220,9 @@ impl Windows {
         for effect in effects {
             match effect {
                 wayland_wake::Effect::SetWakeOnRead(on) => {
-                    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+                    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
                     winit::platform::wayland::ActiveEventLoopExtWayland::set_wake_on_wayland_read(event_loop, on);
-                    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+                    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
                     let _ = (event_loop, on);
                 }
                 wayland_wake::Effect::SendWake => {

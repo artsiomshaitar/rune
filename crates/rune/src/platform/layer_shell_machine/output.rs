@@ -28,7 +28,7 @@ impl Default for SurfaceOutput {
 impl SurfaceOutput {
     /// Creates output tracking for a layer surface: pinned when `output_id` is `Some`, otherwise
     /// following `wl_surface.enter` / `wl_surface.leave`.
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn new(output_id: Option<u32>) -> Self {
         match output_id {
             Some(id) => Self::Pinned(id),
@@ -44,7 +44,7 @@ impl SurfaceOutput {
     }
 
     /// Records `wl_surface.enter` for one of this surface's bound `wl_output` globals.
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn enter(&mut self, output: u32) {
         if let Self::Follow { on, .. } = self {
             if let Some(pos) = on.iter().position(|&id| id == output) {
@@ -55,7 +55,7 @@ impl SurfaceOutput {
     }
 
     /// Records `wl_surface.leave` for one of this surface's bound `wl_output` globals.
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn leave(&mut self, output: u32) {
         if let Self::Follow { on, last_left } = self {
             if let Some(pos) = on.iter().position(|&id| id == output) {
@@ -69,7 +69,7 @@ impl SurfaceOutput {
     /// globals. Prunes any removed outputs from `on`, and returns `true` when the surface's
     /// output is gone (the pinned output disappeared, all currently entered outputs disappeared,
     /// or the surface is on no output and the output it left last disappeared).
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn reconcile_live_outputs(&mut self, is_live: impl Fn(u32) -> bool) -> bool {
         match self {
             Self::Pinned(id) => !is_live(*id),
@@ -93,7 +93,7 @@ impl SurfaceOutput {
     }
 
     /// The output global name this surface is currently associated with, if known.
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn current(&self) -> Option<u32> {
         match self {
             Self::Pinned(id) => Some(*id),

@@ -119,17 +119,17 @@ pub(crate) fn dispatch_pending_queues(hosts: &mut [Option<Box<dyn AnyHost>>]) {
         hosts,
         crate::window::display_queue::dispatch_pending,
         || {
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
             {
                 crate::platform::wayland::primary_selection::wire::dispatch_pending()
             }
-            #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+            #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
             {
                 false
             }
         },
         || {
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
             crate::platform::wayland::serial::wire::drain_all();
         },
     );
@@ -143,11 +143,11 @@ fn dispatch_pending_queues_with(
 ) {
     dispatch_display_queue();
     if dispatch_primary_selection() {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         for host in hosts.iter_mut().flatten() {
             host.primary_selection_lost();
         }
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
         let _ = hosts;
     }
     drain_serial();

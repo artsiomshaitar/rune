@@ -52,7 +52,7 @@ impl Host {
         let Some(l) = self.win.as_mut() else { return };
         let app = &mut *self.app;
         let (chrome, titlebar) = (self.chrome, self.titlebar);
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if self.wayland && crate::platform::wayland::serial::wire::has_listeners() {
             crate::platform::wayland::serial::wire::note_window_focus(&l.window, focused);
         }
@@ -70,7 +70,7 @@ impl Host {
             l.apply_cursor_core(rt, false);
         } else {
             self.ime.reset_dead_key();
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
             l.window.reset_dead_keys();
             l.apply_pointer_lock_core(rt, true);
             host_events::sync_ime(&l.window, rt, &mut self.ime, true);
@@ -85,7 +85,7 @@ impl Host {
     pub(super) fn on_keyboard_input(&mut self, event_loop: &ActiveEventLoop, event: winit::event::KeyEvent) {
         let Some(l) = self.win.as_mut() else { return };
         let app = &mut *self.app;
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if self.wayland && crate::platform::wayland::serial::wire::has_listeners() {
             crate::platform::wayland::serial::wire::drain_window(&l.window);
         }

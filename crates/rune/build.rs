@@ -26,6 +26,7 @@ const FS_ENTRY: &str = "@fragment\nfn fs(i: Out) -> @location(0) vec4<f32> {";
 fn main() {
     println!("cargo::rerun-if-changed=build.rs");
     println!("cargo::rerun-if-changed=src/render/wgsl_minify.rs");
+    tvos_dispatch_shim();
     // Paths are from the package's folder, where cargo runs this.
     let read = |path: &str| {
         println!("cargo::rerun-if-changed={path}");
@@ -849,5 +850,20 @@ fn parse_shader_consts(src: &WgslSources<'_>) -> ParsedShaderConsts {
         pinned_kind_off_decl: pinned_kind.line,
         pinned_kinds: [kind_rect, kind_shadow, kind_glyph],
         generated: out,
+    }
+}
+
+/// tvOS only: winit's `objc2-foundation` 0.2 pulls in the `dispatch` crate, which links
+/// `-ldispatch` on every Apple target but macOS and iOS. tvOS has no such library to link;
+/// libdispatch is part of libSystem there. An empty `libdispatch.a` on the link path satisfies
+/// the flag without adding anything, and link paths from here reach every binary using Rune.
+fn tvos_dispatch_shim() {
+    if std::env::var_os("CARGO_CFG_TARGET_OS").is_none_or(|os| os != "tvos") {
+        return;
+    }
+    let Some(out) = std::env::var_os("OUT_DIR") else { return };
+    let dir = Path::new(&out).join("tvos-link");
+    if std::fs::create_dir_all(&dir).is_ok() && std::fs::write(dir.join("libdispatch.a"), b"!<arch>\n").is_ok() {
+        println!("cargo::rustc-link-search=native={}", dir.display());
     }
 }

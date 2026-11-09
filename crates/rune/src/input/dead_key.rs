@@ -31,7 +31,7 @@ pub(crate) enum State {
 
 /// Classified keyboard or lifecycle input for [`step`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
 pub(crate) enum Event {
     /// A non-repeat key press started or continued a dead-key / Compose sequence
     /// (no printable text was produced).
@@ -52,7 +52,7 @@ pub(crate) enum Event {
 
 /// Decision emitted by [`step`] for the current key event.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
 pub(crate) enum Effect {
     /// Swallow this `Escape` press, auto-repeat, or release from logical key
     /// routing (`on_input_key`, `on_key`, `on_key_up`, `TextEdit`, and unhandled
@@ -62,7 +62,7 @@ pub(crate) enum Effect {
 
 /// Classifies a winit logical key event (with whether it carried printable text)
 /// into a [`Event`].
-#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
 pub(crate) fn classify(
     logical: &WKey,
     has_printable_text: bool,
@@ -85,7 +85,7 @@ pub(crate) fn classify(
     }
 }
 
-#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
 fn is_modifier_named(n: NamedKey) -> bool {
     matches!(
         n,
@@ -167,18 +167,18 @@ impl State {
     /// key and must be swallowed from logical key routing). No-op on other platforms.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub(crate) fn step_winit(&mut self, event: &winit::event::KeyEvent) -> bool {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         {
             self.step_winit_enabled(event)
         }
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
         {
             let _ = event;
             false
         }
     }
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     fn step_winit_enabled(&mut self, event: &winit::event::KeyEvent) -> bool {
         let pressed = event.state == winit::event::ElementState::Pressed;
         let has_printable_text = crate::window::typed_text(event)
@@ -189,7 +189,7 @@ impl State {
 
     /// Arms `SwallowingEscape` directly after an external XKB compose state (such as
     /// Wayland layer-shell) reported `ComposeOutcome::Cancelled` on an `Escape` press.
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn arm_swallow_escape(&mut self) {
         *self = State::SwallowingEscape;
     }
@@ -197,7 +197,7 @@ impl State {
     /// Steps armed `SwallowingEscape` for follow-up repeats/releases on external XKB
     /// compose hosts (Wayland layer-shell). Returns `true` when this `Escape` repeat
     /// or release should be swallowed.
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn step_escape_swallow(&mut self, is_escape: bool, pressed: bool, repeat: bool) -> bool {
         let ev = match (is_escape, pressed) {
             (true, true) => Event::EscapePress { repeat },

@@ -56,7 +56,7 @@ impl Host {
         let Some(l) = self.win.as_mut() else { return };
                 let app = &mut *self.app;
         let scale = l.window.scale_factor() as f32;
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if self.wayland && crate::platform::wayland::serial::wire::has_listeners() {
             crate::platform::wayland::serial::wire::drain_window(&l.window);
         }
@@ -97,7 +97,7 @@ impl Host {
         let Some(l) = self.win.as_mut() else { return };
         let app = &mut *self.app;
         let scale = l.window.scale_factor() as f32;
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if self.wayland && crate::platform::wayland::serial::wire::has_listeners() {
             crate::platform::wayland::serial::wire::drain_window(&l.window);
         }
@@ -131,7 +131,7 @@ impl Host {
         let Some(l) = self.win.as_mut() else { return };
         let _ = &l;
         let app = &mut *self.app;
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if self.wayland && crate::platform::wayland::serial::wire::has_listeners() {
             crate::platform::wayland::serial::wire::drain_window(&l.window);
         }
@@ -151,7 +151,7 @@ impl Host {
     pub(super) fn on_mouse_left(&mut self, state: ElementState, event_loop: &ActiveEventLoop) {
         let Some(l) = self.win.as_mut() else { return };
         let app = &mut *self.app;
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if self.wayland && crate::platform::wayland::serial::wire::has_listeners() {
             crate::platform::wayland::serial::wire::drain_window(&l.window);
         }
@@ -194,7 +194,7 @@ impl Host {
     pub(super) fn on_mouse_right(&mut self, state: ElementState, event_loop: &ActiveEventLoop) {
         let Some(l) = self.win.as_mut() else { return };
         let app = &mut *self.app;
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if self.wayland && crate::platform::wayland::serial::wire::has_listeners() {
             crate::platform::wayland::serial::wire::drain_window(&l.window);
         }
@@ -221,7 +221,7 @@ impl Host {
     pub(super) fn on_mouse_other(&mut self, state: ElementState, button: MouseButton, event_loop: &ActiveEventLoop) {
         let Some(l) = self.win.as_mut() else { return };
         let app = &mut *self.app;
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if self.wayland && crate::platform::wayland::serial::wire::has_listeners() {
             crate::platform::wayland::serial::wire::drain_window(&l.window);
         }

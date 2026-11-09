@@ -103,7 +103,7 @@ pub(crate) fn prepare_icon(
     Some(PreparedIcon { width, height, argb8888, buffer_scale, offset: (-hx, -hy) })
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 pub(crate) mod shm {
     use std::os::fd::{AsFd, AsRawFd, FromRawFd, OwnedFd};
 

@@ -7,7 +7,7 @@
 pub(crate) mod icon;
 pub(crate) mod machine;
 pub(crate) mod mime;
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 pub(crate) mod wire;
 
 #[cfg(test)]

@@ -18,6 +18,7 @@ use crate::frame::compositor::{self, CompositorArgs};
 use crate::frame::clock::FrameClock;
 use crate::frame::host_step::{self, Acquire};
 use crate::platform::embed_frame::{self, EmbedSurface, EmbedSurfaceEvent, EmbedSurfaceHealth, FrameSummary};
+use crate::remote::{self, Feed};
 use crate::render::{Gpu, Renderer};
 use crate::runtime::{AppDriver, Env, Runtime, RuntimeCore, Waker};
 use crate::time::Instant;
@@ -362,6 +363,8 @@ pub struct LayerHost<S: 'static> {
     core: LayerHostCore,
     compositor: Option<Box<dyn Compositor<S>>>,
     rt: Runtime<S>,
+    remote: Feed,
+    start: Instant,
 }
 
 impl<S: 'static> LayerHost<S> {
@@ -394,7 +397,7 @@ impl<S: 'static> LayerHost<S> {
             crate::platform::text_scale::follow_waker(text_scale_wake);
         }
         core.configure_runtime(rt.core_mut(), now);
-        Ok(Self { core, compositor: None, rt })
+        Ok(Self { core, compositor: None, rt, remote: Feed::default(), start: now })
     }
 
     /// Attaches a new Rune runtime and GPU surface to an Android `ANativeWindow *`.
@@ -435,7 +438,7 @@ impl<S: 'static> LayerHost<S> {
         rt.core_mut().host.open_urls_natively = true;
         rt.core_mut().host.text_menus = true;
         core.configure_runtime(rt.core_mut(), now);
-        Ok(Self { core, compositor: None, rt })
+        Ok(Self { core, compositor: None, rt, remote: Feed::default(), start: now })
     }
 
     /// Detaches and drops the active GPU swapchain surface while keeping the Rune [`Runtime`],
@@ -493,6 +496,19 @@ impl<S: 'static> LayerHost<S> {
         self.rt.take_haptics()
     }
 
+    /// Siri Remote input, as keys (`rune::remote`): call it from `pressesBegan`/`pressesEnded`
+    /// and the indirect touches of the hosting view, then request a frame. A held arrow repeats
+    /// from [`LayerHost::frame`], whose `wake_after_secs` includes the next repeat.
+    pub fn remote(&mut self, input: remote::Input) {
+        let now = self.seconds();
+        self.remote.input(&mut self.rt, input, now);
+    }
+
+    /// Seconds since this host opened, the clock the remote's repeats run on.
+    fn seconds(&self) -> f64 {
+        self.start.elapsed().as_secs_f64()
+    }
+
     /// Updates the viewport in points and display scale, reconfiguring the swapchain only when
     /// a surface is attached and its clamped device-pixel dimensions change.
     pub fn resize(&mut self, viewport: (f32, f32), scale: f32) {
@@ -504,7 +520,15 @@ impl<S: 'static> LayerHost<S> {
     pub fn frame(&mut self) -> EmbedFrame {
         #[cfg(target_os = "ios")]
         self.rt.set_system_text_scale(crate::platform::text_scale::cached());
-        embed_frame::run_embed_frame(self).into()
+        let now = self.seconds();
+        self.remote.poll(&mut self.rt, now);
+        let mut out: EmbedFrame = embed_frame::run_embed_frame(self).into();
+        let remote_after = self.remote.wake_at().map(|due| (due - self.seconds()).max(0.0));
+        out.wake_after_secs = match (out.wake_after_secs, remote_after) {
+            (Some(a), Some(b)) => Some(a.min(b)),
+            (a, b) => a.or(b),
+        };
+        out
     }
 }
 
@@ -703,5 +727,27 @@ mod tests {
             seen.device_info,
             "LayerHost Frame::adapter info must match Frame::device.adapter_info()",
         );
+    }
+
+    #[test]
+    fn a_held_remote_arrow_wakes_the_host_for_its_repeat() {
+        use crate::remote::{Button, Input, REPEAT_DELAY};
+        // SAFETY: `CAMetalLayer` is a QuartzCore class whose `+new` returns a retained instance.
+        let layer: Retained<AnyObject> = unsafe { msg_send![AnyClass::get(c"CAMetalLayer").expect("QuartzCore"), new] };
+        let view = |_: &u32, _: &mut Cx<u32>| -> El { col().size(120.0, 80.0) };
+        let on_key = |s: &mut u32, _: &crate::KeyEvent, _: &mut crate::Tx| { *s += 1; true };
+        let spec = AppSpec { on_key: Some(on_key), ..AppSpec::new("embed-remote", (120.0, 80.0), || 0, view) };
+        // SAFETY: `layer` is a valid retained `CAMetalLayer` owned by this test and outlives `host`.
+        let host = unsafe {
+            LayerHost::from_core_animation_layer(Retained::as_ptr(&layer) as *mut std::ffi::c_void, &spec, 0, (120.0, 80.0), 2.0, true, Arc::new(|| {}))
+        };
+        let Ok(mut host) = host else { return };
+        host.remote(Input::Press(Button::Down));
+        let out = host.frame();
+        assert_eq!(host.runtime().state, 1, "the press reached on_key");
+        let wake = out.wake_after_secs.expect("a wake for the repeat");
+        assert!(wake > 0.0 && wake <= REPEAT_DELAY, "{wake}");
+        host.remote(Input::Release(Button::Down));
+        assert_eq!(host.frame().wake_after_secs, None, "released: nothing to wake for");
     }
 }

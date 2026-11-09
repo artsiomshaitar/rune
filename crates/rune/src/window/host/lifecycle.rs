@@ -217,7 +217,7 @@ impl Host {
         limits.apply_to_options(&mut self.options);
         let next = self.options.size_limits(self.geometry.min_size);
         let Some(w) = &mut self.win else { return };
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if w.native.float_on_open.is_locked() {
             // Keep the fixed opening limits until `float_on_open::release` runs after the
             // mapping frame callback; release reads the updated `self.options` limits.
@@ -239,7 +239,7 @@ impl Host {
                 }
             }
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if self.wayland {
             // Ensure the pending `xdg_toplevel` size-limit state commits even while idle.
             w.presented = None;
@@ -260,14 +260,14 @@ impl Host {
         } else if let Some(r) = ratio {
             w.native.aspect_ratio = crate::platform::win32::AspectRatio::install(&w.window, r);
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if !self.wayland {
             crate::platform::x11::aspect_ratio::set_aspect_ratio(&w.window, ratio);
         }
         #[cfg(not(any(
             target_os = "macos",
             target_os = "windows",
-            all(unix, not(target_os = "ios"), not(target_os = "android")),
+            all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")),
         )))]
         let _ = w;
 
@@ -651,7 +651,7 @@ impl Host {
             let _ = hold::step(&mut self.frame_hold, FrameHoldEvent::Reset);
             self.secure_input.set(false);
             l.stop_pacing();
-            #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+            #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
             let _ = l.native.poll_pace.step(crate::window::poll_pace::PollPaceEvent::Reset);
             self.idle = true;
             self.app.set_live_visible(live);

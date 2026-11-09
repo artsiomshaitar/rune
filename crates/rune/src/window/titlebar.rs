@@ -12,7 +12,7 @@
 use crate::Chrome;
 
 mod caption;
-#[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+#[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))), allow(dead_code))]
 pub(crate) mod linux;
 
 pub(crate) use caption::{BUTTONS_KEY, EDGES_KEY, FRAME_KEY, frame};
@@ -322,7 +322,7 @@ impl Caption {
     /// `layout`'s buttons, at the left when the layout puts them there (the right, in an app
     /// that reads right to left), the ones the compositor allows, and resize edges along the
     /// sides that are free while the window floats.
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))), allow(dead_code))]
     pub(crate) fn own_frame(height: f32, layout: linux::ButtonLayout, window: linux::WindowState) -> Self {
         let floats = window.resizable && !window.maximized && !window.full_screen;
         let free = |tiled: bool| floats && !tiled;

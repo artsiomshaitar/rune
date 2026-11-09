@@ -114,7 +114,7 @@ fn gate(backend: GpuBackend, os_major: Option<u32>, unavailable: bool) -> GpuBac
     if backend == GpuBackend::Metal && unavailable {
         return GpuBackend::Wgpu;
     }
-    let floor = if cfg!(target_os = "ios") { IOS_FLOOR } else { MACOS_FLOOR };
+    let floor = if cfg!(any(target_os = "ios", target_os = "tvos")) { IOS_FLOOR } else { MACOS_FLOOR };
     match os_major {
         Some(major) if backend == GpuBackend::Metal && major < floor => GpuBackend::Wgpu,
         _ => backend,
@@ -294,7 +294,7 @@ mod tests {
 
     #[test]
     fn the_native_backend_falls_back_to_wgpu_below_its_os_floor() {
-        let floor = if cfg!(target_os = "ios") { 16 } else { 13 };
+        let floor = if cfg!(any(target_os = "ios", target_os = "tvos")) { 16 } else { 13 };
         assert_eq!(gate(GpuBackend::Metal, Some(floor - 2), false), GpuBackend::Wgpu, "macOS 11 / iOS 14");
         assert_eq!(gate(GpuBackend::Metal, Some(floor - 1), false), GpuBackend::Wgpu, "macOS 12 / iOS 15");
         assert_eq!(gate(GpuBackend::Metal, Some(floor), false), GpuBackend::Metal);
@@ -305,7 +305,7 @@ mod tests {
 
     #[test]
     fn the_native_backend_falls_back_to_wgpu_when_latched_unavailable() {
-        let floor = if cfg!(target_os = "ios") { 16 } else { 13 };
+        let floor = if cfg!(any(target_os = "ios", target_os = "tvos")) { 16 } else { 13 };
         assert_eq!(gate(GpuBackend::Metal, Some(floor), true), GpuBackend::Wgpu);
         assert_eq!(gate(GpuBackend::Metal, Some(26), true), GpuBackend::Wgpu);
         assert_eq!(gate(GpuBackend::Metal, None, true), GpuBackend::Wgpu);
@@ -314,7 +314,7 @@ mod tests {
 
     #[test]
     fn describe_reason_reports_unavailable_native_metal_even_when_app_or_env_chose_metal() {
-        let floor = if cfg!(target_os = "ios") { 16 } else { 13 };
+        let floor = if cfg!(any(target_os = "ios", target_os = "tvos")) { 16 } else { 13 };
         let why = Some("Metal device does not support MTLSharedEvent");
         let empty = wgpu::Features::empty();
         assert_eq!(

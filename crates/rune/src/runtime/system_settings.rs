@@ -349,7 +349,7 @@ impl RuntimeCore {
     #[cfg_attr(
         not(any(
             target_os = "windows",
-            all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+            all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")),
             test
         )),
         allow(dead_code)
@@ -377,7 +377,7 @@ impl RuntimeCore {
     #[cfg_attr(
         not(any(
             target_os = "windows",
-            all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+            all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")),
             test
         )),
         allow(dead_code)
@@ -579,7 +579,7 @@ impl RuntimeCore {
     }
 
     /// The last stored [`crate::WindowManagerState`].
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))), allow(dead_code))]
     #[inline]
     pub(crate) fn window_manager_state(&self) -> crate::WindowManagerState {
         self.host.wm_state

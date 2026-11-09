@@ -152,7 +152,7 @@ fn xft_dpi_that_is_not_a_positive_finite_number_scales_by_one() {
     assert_eq!(parse_xft_scale("Xft.dpi: 1e400"), 1.0);
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 mod x11_input_tests {
     use x11rb::protocol::Event;
     use x11rb::protocol::xproto::{ButtonPressEvent, KeyButMask, LeaveNotifyEvent, MotionNotifyEvent};

@@ -112,13 +112,13 @@ pub use event_loop::run;
 #[cfg(test)]
 pub(crate) use event_loop::finish_run;
 pub(crate) use event_loop::run_windows;
-#[cfg(any(test, target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(test, target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
 pub(crate) use file_drop::FileStep;
-#[cfg(any(test, target_arch = "wasm32", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(test, target_arch = "wasm32", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
 pub(crate) use keys::consumed_from;
-#[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
 pub(crate) use keys::pick_typed_text;
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 pub(crate) use keys::typed_text;
 #[cfg(test)]
 pub(crate) use keys::map_key;

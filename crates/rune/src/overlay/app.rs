@@ -88,7 +88,7 @@ impl dyn OverlayApp + '_ {
         self.driver(|rt, app| rt.pointer_release_lost(app, x, y));
     }
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(super) fn key_up(&mut self, key: crate::KeyEvent) -> bool {
         self.driver(|rt, app| rt.key_up(app, key))
     }

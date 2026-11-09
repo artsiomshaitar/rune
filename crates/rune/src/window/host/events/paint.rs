@@ -24,7 +24,7 @@ impl Host {
         // `App::float_on_open`: release fixed min/max size limits on the first paint after the
         // first frame completes (after winit receives the Wayland frame callback confirming the
         // mapping commit was applied).
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if let Some(l) = &mut self.win {
             for effect in float_on_open::step(&mut l.native.float_on_open, float_on_open::Event::Paint) {
                 match effect {
@@ -84,11 +84,11 @@ impl Host {
         if let Some(l) = &self.win { sync_chrome_core(self.app.rt_mut(), l, self.chrome, self.titlebar); }
         // A Linux frame of Rune's own takes the desktop's button layout, which the settings
         // portal asks for this paint to show, and whether the window is maximized.
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if crate::titlebar::linux::chosen() && let Some(l) = &self.win { sync_chrome_core(self.app.rt_mut(), l, self.chrome, self.titlebar); }
         // X11 `PropertyNotify` on EWMH/GTK WM-state atoms sets a per-window flag and asks for
         // `RedrawRequested`; sync chrome only when that flag fired (zero IPC on ordinary redraws).
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if !self.wayland && let Some(l) = &self.win
             && winit::platform::x11::WindowExtX11::take_wm_state_changed(&*l.window)
         {

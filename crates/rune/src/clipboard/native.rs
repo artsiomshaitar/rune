@@ -58,7 +58,7 @@ impl Worker {
         if completed.recv_timeout(Duration::from_millis(250)).is_ok() { handle.join().ok(); }
     }
 }
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 fn worker_handle() -> &'static Worker {
     if cfg!(test) {
         panic!("unit test reached the OS clipboard; install a test clipboard (`rt.use_clipboard` or `Client::use_memory`)");
@@ -66,7 +66,7 @@ fn worker_handle() -> &'static Worker {
     WORKER.get_or_init(|| Worker::spawn(|| arboard::Clipboard::new().ok()))
 }
 
-#[cfg(target_os = "ios")]
+#[cfg(any(target_os = "ios", target_os = "tvos"))]
 fn worker_handle() -> &'static Worker {
     WORKER.get_or_init(|| Worker::spawn(|| None::<Board>))
 }
@@ -91,7 +91,7 @@ pub(super) fn shutdown() {
     if let Some(worker) = WORKER.get() { worker.stop(); }
 }
 
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 impl Backend for arboard::Clipboard {
     fn write(&mut self, copy: &ClipboardWrite) -> Result<(), String> { write(self, copy) }
     fn text(&mut self) -> Option<Zeroizing<String>> { self.get_text().ok().map(Zeroizing::new) }
@@ -109,10 +109,10 @@ impl Backend for arboard::Clipboard {
         let html = windows_read_html().or_else(|| self.get().html().ok()).filter(|h| !h.is_empty() && h.len() <= html::MAX_RICH_BYTES);
         #[cfg(not(target_os = "windows"))]
         let html = self.get().html().ok().filter(|h| !h.is_empty() && h.len() <= html::MAX_RICH_BYTES);
-        #[cfg(any(target_os = "windows", all(unix, not(any(target_os = "ios", target_os = "android")))))]
+        #[cfg(any(target_os = "windows", all(unix, not(any(target_os = "ios", target_os = "tvos", target_os = "android")))))]
         let image = all.then(|| self.get_image().ok()).flatten()
             .and_then(|i| u32::try_from(i.width).ok().zip(u32::try_from(i.height).ok()).and_then(|(w, h)| ClipboardImage::from_rgba(w, h, &i.bytes)));
-        #[cfg(not(any(target_os = "windows", all(unix, not(any(target_os = "ios", target_os = "android"))))))]
+        #[cfg(not(any(target_os = "windows", all(unix, not(any(target_os = "ios", target_os = "tvos", target_os = "android"))))))]
         let image: Option<ClipboardImage> = None;
         let files = if all { self.get().file_list().unwrap_or_default() } else { Vec::new() };
         if text.is_none() && html.is_none() && image.is_none() && files.is_empty() { return None; }
@@ -157,7 +157,7 @@ fn run_worker<B: Backend>(recv: mpsc::Receiver<Request>, mut open: impl FnMut() 
     drop(clipboard);
 }
 
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 fn write(cb: &mut arboard::Clipboard, copy: &ClipboardWrite) -> Result<(), String> {
     let content = &copy.content;
     if copy.clear_after.is_none() && content.is_rich() {
@@ -174,7 +174,7 @@ fn write(cb: &mut arboard::Clipboard, copy: &ClipboardWrite) -> Result<(), Strin
 ///
 /// An image write never falls through to `set_text` when pixel extraction fails: returning an
 /// error leaves the existing clipboard contents untouched instead of wiping them with empty text.
-#[cfg(all(not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 pub(super) enum OneForm<'a> {
     Files(&'a [std::path::PathBuf]),
     Image { png: &'a [u8], width: u32, height: u32, rgba: std::borrow::Cow<'a, [u8]> },
@@ -182,7 +182,7 @@ pub(super) enum OneForm<'a> {
     Text(&'a str),
 }
 
-#[cfg(all(not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 pub(super) fn prepare_one_form(copy: &ClipboardWrite) -> Result<OneForm<'_>, String> {
     let content = &copy.content;
     if !content.files().is_empty() { return Ok(OneForm::Files(content.files())); }
@@ -196,7 +196,7 @@ pub(super) fn prepare_one_form(copy: &ClipboardWrite) -> Result<OneForm<'_>, Str
     }
 }
 
-#[cfg(all(not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 fn write_one_form(cb: &mut arboard::Clipboard, copy: &ClipboardWrite) -> Result<(), String> {
     let error = |e: arboard::Error| e.to_string();
     match prepare_one_form(copy)? {
@@ -220,7 +220,7 @@ fn write_one_form(cb: &mut arboard::Clipboard, copy: &ClipboardWrite) -> Result<
 
 /// Returns straight-alpha sRGB RGBA8 for `image`, borrowing the pre-encoded buffer carried by
 /// `ClipboardWrite` when it matches so `Tx::copy_image` skips decoding its freshly encoded PNG.
-#[cfg(any(target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")))))]
+#[cfg(any(target_os = "windows", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "android")))))]
 fn extract_image_rgba<'a>(
     image: &ClipboardImage,
     pre: Option<&'a (u32, u32, Arc<[u8]>)>,
@@ -361,7 +361,7 @@ fn windows_write_image(png: &[u8], width: u32, height: u32, rgba: &[u8]) -> Resu
     }
 }
 
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
 fn write_text(cb: &mut arboard::Clipboard, copy: &ClipboardWrite) -> Result<(), arboard::Error> {
     let text = copy.content.text();
     if copy.clear_after.is_none() { return cb.set_text(text); }
@@ -369,7 +369,7 @@ fn write_text(cb: &mut arboard::Clipboard, copy: &ClipboardWrite) -> Result<(), 
     { use arboard::SetExtApple; return cb.set().exclude_from_history().text(text); }
     #[cfg(target_os = "windows")]
     { use arboard::SetExtWindows; return cb.set().exclude_from_monitoring().text(text); }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     { use arboard::SetExtLinux; return cb.set().exclude_from_history().text(text); }
     #[allow(unreachable_code)]
     cb.set_text(text)

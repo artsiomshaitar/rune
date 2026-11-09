@@ -64,7 +64,7 @@ pub(crate) enum WakeEvent {
     #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
     ResizeSync(usize),
     /// Wayland: native `wl_data_device` drop events or pipe reads are ready for `Host::flush_files`.
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))), allow(dead_code))]
     FileDrop,
     /// Wayland: a live layer surface already has events queued in libwayland from a mid-turn read;
     /// wakes the immediate next turn so `about_to_wait` drains it without entering `ControlFlow::Poll`.
@@ -105,7 +105,7 @@ pub(crate) trait AnyHost {
     fn has_pending_platform_events(&self) -> bool { false }
     /// Called when the Wayland compositor cancels our owned primary-selection source so the
     /// runtime clears its last-written dedup hash.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     fn primary_selection_lost(&mut self) {}
     /// The turn ends: the next frame it wants is asked for, or a paint put off runs (`redraw`).
     fn turn_ends(&mut self, _event_loop: &ActiveEventLoop, _now: Instant) {}
@@ -135,7 +135,7 @@ pub(crate) trait AnyHost {
     /// Releases this host's native Wayland surfaces (window or layer surface and attached GPU
     /// surface) without tearing down app state or the GPU device, so fast exit destroys every
     /// `wl_surface` cleanly before `_exit`.
-    #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
     fn release_wayland_surface(&mut self) {}
     /// The close about to come ends the app (`Host::close`).
     fn closing_ends_app(&mut self) {}

@@ -41,7 +41,7 @@ impl Host {
         };
         record_reopen(&mut self.reopen, l, app.rt().host.fit_height());
         let scale_changed = (scale - app.rt().window_scale()).abs() > f32::EPSILON;
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if !self.wayland && !scale_changed && chrome::sync_wm_state_core(app.rt_mut(), l) {
             l.request_redraw();
         }
@@ -145,7 +145,7 @@ impl Host {
                 l.request_redraw();
                 let _ = crate::window::frame_hold::step(&mut self.frame_hold, crate::window::FrameHoldEvent::Reset);
             }
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
             if self.wayland && self.options.transparent {
                 self.sync_window_backdrop(false);
             }
@@ -173,7 +173,7 @@ impl Host {
         }
         l.request_redraw();
         let _ = crate::window::frame_hold::step(&mut self.frame_hold, crate::window::FrameHoldEvent::Reset);
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if self.wayland && self.options.transparent {
             self.sync_window_backdrop(false);
         }
@@ -230,7 +230,7 @@ impl Host {
                 l.request_redraw();
                 let _ = crate::window::frame_hold::step(&mut self.frame_hold, crate::window::FrameHoldEvent::Reset);
             }
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
             if self.wayland && self.options.transparent {
                 self.sync_window_backdrop(false);
             }

@@ -39,7 +39,7 @@ impl RuntimeCore {
 
     #[cfg_attr(
         not(any(
-            all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+            all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")),
             test
         )),
         allow(dead_code)

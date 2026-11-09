@@ -266,7 +266,7 @@ impl SurfaceBlurTracker {
     }
 
     /// True when a per-surface blur object is currently live on the compositor.
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))), allow(dead_code))]
     #[inline]
     pub(crate) fn is_active(&self) -> bool {
         matches!(self.state, BlurState::ActiveExt { .. } | BlurState::ActiveKde { .. })
@@ -274,7 +274,7 @@ impl SurfaceBlurTracker {
 
     /// True once this surface has presented at least one frame and non-present backdrop syncs
     /// may read `PaintState` material records belonging to it.
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))), allow(dead_code))]
     #[inline]
     pub(crate) fn accepts_backdrop_materials(&self) -> bool {
         matches!(self.phase, SurfacePhase::Presented)
@@ -313,7 +313,7 @@ impl SurfaceBlurTracker {
     /// While `SurfacePhase::AwaitingFirstFrame`, per-element `material_region` is ignored so
     /// stale or hidden-build material state never creates or updates a blur proxy ahead of the
     /// new surface's first presented frame.
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn sync_backdrop<S: WaylandBlurSeam>(
         &mut self,
@@ -342,7 +342,7 @@ impl SurfaceBlurTracker {
 
     /// Pre-present frame sync on this surface: marks the surface `Presented` and applies
     /// `material_region` when `WindowBackdrop::None` is active.
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn sync_frame_materials<S: WaylandBlurSeam>(
         &mut self,

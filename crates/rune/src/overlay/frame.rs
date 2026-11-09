@@ -370,9 +370,9 @@ pub(super) fn present_submitted(
     #[cfg(not(target_os = "macos"))]
     {
         let _ = (prewarm, window_backdrop);
-        #[cfg(not(any(all(target_os = "windows", feature = "windows-system-material"), all(unix, not(target_os = "ios"), not(target_os = "android")))))]
+        #[cfg(not(any(all(target_os = "windows", feature = "windows-system-material"), all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))))]
         let _ = rt;
-        #[cfg(all(unix, not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if !gpu.is_lost() {
             if let Some(blur) = live.wayland_backdrop.as_mut() {
                 blur.sync_frame_materials(

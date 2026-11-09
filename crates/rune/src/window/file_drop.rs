@@ -27,7 +27,7 @@ pub(crate) enum FileStep {
         mods: crate::Mods,
         allowed: crate::DragOperations,
     },
-    #[cfg_attr(not(any(test, target_os = "macos", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, target_os = "macos", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     Move((f32, f32)),
     #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
     MoveWith {

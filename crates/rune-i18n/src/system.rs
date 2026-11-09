@@ -27,7 +27,7 @@ pub fn posix_languages(var: impl Fn(&str) -> Option<String>) -> Vec<String> {
 
 /// Trims whitespace, skips empty entries, and removes duplicates while keeping preference order.
 #[cfg_attr(
-    not(any(test, target_os = "windows", target_os = "macos", target_os = "ios", target_arch = "wasm32")),
+    not(any(test, target_os = "windows", target_os = "macos", target_os = "ios", target_os = "tvos", target_arch = "wasm32")),
     allow(dead_code)
 )]
 fn normalize_tags<I, S>(tags: I) -> Vec<String>
@@ -101,7 +101,7 @@ fn platform() -> Vec<String> {
     windows_profile_languages().unwrap_or_else(windows_ui_languages)
 }
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(any(target_os = "macos", target_os = "ios", target_os = "tvos"))]
 fn platform() -> Vec<String> {
     normalize_tags(objc2_foundation::NSLocale::preferredLanguages().iter().map(|tag| tag.to_string()))
 }
@@ -117,7 +117,7 @@ fn platform() -> Vec<String> {
     normalize_tags(nav.language())
 }
 
-#[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "ios", target_arch = "wasm32")))]
+#[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "ios", target_os = "tvos", target_arch = "wasm32")))]
 fn platform() -> Vec<String> {
     posix_languages(|name| std::env::var_os(name).and_then(|value| value.into_string().ok()))
 }

@@ -14,7 +14,7 @@
 
 pub fn main() { wayland::main(); }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 mod wayland {
     use std::process::Command;
     use std::sync::{Arc, Mutex};

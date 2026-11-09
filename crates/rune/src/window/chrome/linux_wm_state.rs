@@ -105,7 +105,7 @@ pub(crate) fn gate_wayland_configure(
 }
 
 /// Reads confirmed Wayland `xdg_toplevel` / `xdg-decoration` state from `window`.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 pub(crate) fn read_wayland(window: &winit::window::Window) -> WindowManagerState {
     use winit::platform::wayland::WindowExtWayland as _;
     use winit::window::WindowButtons;

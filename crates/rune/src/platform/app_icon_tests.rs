@@ -43,7 +43,7 @@ fn a_pair_fails_on_windows_when_either_side_is_not_an_image() {
     assert!(set_app_icon_choice(AppIcon::Pair { light: b"not an image".to_vec(), dark: png() }).is_err());
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 mod linux {
     use crate::platform::app_icon::*;
 

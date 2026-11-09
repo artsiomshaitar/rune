@@ -18,7 +18,7 @@ pub(in crate::window::host) struct WindowPlan {
 }
 
 impl Host {
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(unused_variables))]
+    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))), allow(unused_variables))]
     pub(in crate::window::host) fn window_plan(&mut self, event_loop: &ActiveEventLoop, token: Option<String>, focus: bool) -> WindowPlan {
         let size = self.args.size.unwrap_or(self.geometry.size);
         let launcher = self.launcher();
@@ -52,7 +52,7 @@ impl Host {
         #[cfg(target_os = "windows")]
         let open_as = plan.open_as;
         attrs = apply_create_plan(attrs, plan, cfg!(target_os = "windows"));
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         {
             attrs = crate::windows::apply_unix_app_id(attrs, self.app_id.as_deref(), crate::tooling::app_id());
             attrs = crate::platform::app_icon::with_icon(attrs);
@@ -65,7 +65,7 @@ impl Host {
         // Where the Wayland compositor draws no frame, a titlebar's window opens without winit's
         // own, so its grey bar never shows above the app's: Rune draws the caption buttons and
         // the resize edges (`titlebar::linux`).
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if self.titlebar.is_some() && crate::titlebar::linux::choose(event_loop) { attrs = attrs.with_decorations(false); }
         let chrome = frame_chrome(self.chrome, self.titlebar, self.app.rt().titlebar_set());
         #[cfg(target_os = "macos")]

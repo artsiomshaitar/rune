@@ -33,6 +33,7 @@ members = [
     "examples/hello",
     "examples/hello-floor",
     "examples/launch-floor",
+    "examples/tvos-hello",
     "examples/web-hello",
     "examples/web-showcase",
     "examples/fetch",
@@ -131,7 +132,8 @@ naga = { path = "vendor/naga" }
 # `WindowExtWayland::content_corner_radius` tells an app the radius its content leaves its bottom
 # corners to while a client-side frame rounds the window (see `vendor/sctk-adwaita`); and on a Wayland
 # compositor without the decoration protocol the client-side frame's two system reads start with
-# the event loop (`sctk_adwaita::read_system_config_early`). Re-made by
+# the event loop (`sctk_adwaita::read_system_config_early`); and tvOS builds as iOS (winit 0.30.13
+# files it under free Unix, with calloop and Wayland, which don't build there). Re-made by
 # `scripts/vendor-winit.sh <version>` when winit is bumped; apps that build Rune patch it too.
 winit = { path = "vendor/winit" }
 # sctk-adwaita as published plus `vendor/sctk-adwaita.patch`: the visible one-point border a

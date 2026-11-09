@@ -11,7 +11,7 @@ use super::Host;
 use crate::time::Instant;
 #[cfg(not(target_os = "macos"))]
 use crate::window::chrome;
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 use crate::window::chrome::float_on_open;
 use crate::window::chrome::sync_chrome_core;
 use crate::window::is_wayland;
@@ -143,7 +143,7 @@ impl Host {
             return;
         }
         let reveal = w.first_frame.complete();
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if !w.first_frame.notified() {
             for effect in float_on_open::step(&mut w.native.float_on_open, float_on_open::Event::FirstFrameDrawn) {
                 match effect {
@@ -175,7 +175,7 @@ impl Host {
 
     pub(in crate::window) fn run_on_ready(&mut self) {
         self.hooks.run_ready(&self.native_handle);
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         {
             self.wayland_drop_ready();
             self.wayland_backdrop_ready();
@@ -190,7 +190,7 @@ impl Host {
     /// transparent windows opened with `WindowBackdrop::None`, populating
     /// `Cx::window_backdrop_supported(WindowBackdrop::Blur)` without adding a startup round-trip
     /// or creating any per-surface blur object.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     fn wayland_backdrop_ready(&mut self) {
         if !self.wayland || !self.options.transparent {
             return;
@@ -219,7 +219,7 @@ impl Host {
     /// `Cx::window_backdrop_supported(WindowBackdrop::Blur)` and `wayland_blur_materials` take
     /// effect on Frame 1 before encoding/presenting. Returns `true` when the runtime became
     /// stale and must rebuild before encoding.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(in crate::window) fn prepare_wayland_material_blur(&mut self) -> bool {
         if !self.wayland
             || !self.options.transparent
@@ -254,7 +254,7 @@ impl Host {
 
     /// Wayland: dispatches queued runtime capability events on the shared display controller and
     /// re-syncs this window if `Capability::Blur` was revoked or re-granted.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(in crate::window) fn poll_wayland_backdrop(&mut self) {
         if !self.wayland {
             return;
@@ -271,7 +271,7 @@ impl Host {
 
     /// Wayland: lazily binds `zwp_primary_selection_device_manager_v1` on winit's `wl_display`
     /// once after frame 1 (zero work before frame 1).
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     fn wayland_primary_selection_ready(&mut self) {
         if !self.wayland { return; }
         if let Some(w) = &self.win {
@@ -282,7 +282,7 @@ impl Host {
     /// Wayland: attaches the shared unwatched per-seat input serial listener after frame 1 so
     /// in-app `open()` / `focus()` can request an `xdg_activation_v1` token with the triggering
     /// input serial and requesting `wl_surface`, even when primary selection or drag-out is absent.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     fn wayland_serial_ready(&mut self) {
         if !self.wayland { return; }
         if let Some(w) = self.win.as_mut() {
@@ -296,7 +296,7 @@ impl Host {
     }
 
     /// Wayland: marks the window ready for lazy `wl_data_device` binding and syncs drop targets.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     fn wayland_drop_ready(&mut self) {
         if !self.wayland { return; }
         self.step_wayland_drop_binding(crate::platform::wayland::drop::binding::Event::WindowReady);
@@ -306,7 +306,7 @@ impl Host {
     /// Wayland: lazily binds or schedules teardown of `wl_data_device` (and the unwatched
     /// press/touch serial listener for `drag_out`) when `(commit_generation, active_modal)` or
     /// active-drag state changes. Zero work before frame 1 or on steady/animation frames.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(in crate::window) fn sync_wayland_drop(&mut self) {
         if !self.wayland { return; }
         let key = {
@@ -345,19 +345,19 @@ impl Host {
         }
     }
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(in crate::window) fn wayland_drop_closed(&mut self) {
         if !self.wayland { return; }
         self.step_wayland_drop_binding(crate::platform::wayland::drop::binding::Event::WindowClosed);
     }
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(in crate::window) fn wayland_drop_display_lost(&mut self) {
         if !self.wayland { return; }
         self.step_wayland_drop_binding(crate::platform::wayland::drop::binding::Event::DisplayLost);
     }
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(in crate::window) fn step_wayland_drop_binding(
         &mut self,
         event: crate::platform::wayland::drop::binding::Event,
@@ -469,7 +469,7 @@ impl Host {
             (resized, (w.config.width, w.config.height))
         });
         if redraw && self.life.shown() && (changed || origin_moved) { w.request_redraw(); }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if self.wayland && self.options.transparent {
             self.sync_window_backdrop(false);
         }
@@ -593,13 +593,13 @@ impl Host {
             let border_h = outer.height.saturating_sub(inner.height) as f32;
             let visible = monitor.as_ref().map(|m| {
                 let fallback = ((m.position().x, m.position().y), (m.size().width, m.size().height));
-                #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+                #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
                 let ((vx, vy), (vw, vh)) = if self.wayland {
                     fallback
                 } else {
                     crate::platform::x11::wm_state::work_area(fallback.0, fallback.1).unwrap_or(fallback)
                 };
-                #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+                #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
                 let ((vx, vy), (vw, vh)) = fallback;
                 [vx as f32, vy as f32, vw as f32, vh as f32]
             });

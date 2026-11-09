@@ -396,7 +396,7 @@ impl RuntimeCore {
     #[inline]
     pub(in crate::runtime) fn clear_drop_hits(&mut self) { self.hit.clear_drop_hits(); }
 
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn has_drop_targets(&self) -> bool {
         (0..self.tree.nodes.len()).any(|i| {
             !self.subtree_exiting(i)

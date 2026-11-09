@@ -283,7 +283,7 @@ fn stop_all_drops_captured_handles_rejects_new_watches_and_reset_closed_preserve
     drop(w_after);
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 #[test]
 #[allow(unsafe_code)]
 fn real_libwayland_foreign_queue_dispatches_wl_callback_through_watch_display_queue() -> std::io::Result<()> {

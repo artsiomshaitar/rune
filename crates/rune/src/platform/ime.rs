@@ -184,13 +184,13 @@ pub(crate) fn cancel(window: &winit::window::Window) {
 
 /// Linux (Wayland and X11): winit ends the input method when turned off; also reset XKB
 /// dead-key compose state so a pending dead key never carries across focus changes or blur.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 pub(crate) fn cancel(window: &winit::window::Window) {
     window.reset_dead_keys();
 }
 
 /// Other non-Windows/macOS targets (iOS, Android, web) end composition when focus leaves.
-#[cfg(not(any(target_os = "windows", target_os = "macos", all(unix, not(target_os = "ios"), not(target_os = "android")))))]
+#[cfg(not(any(target_os = "windows", target_os = "macos", all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))))]
 pub(crate) fn cancel(_window: &winit::window::Window) {}
 
 /// Whether a Windows primary language ID (`PRIMARYLANGID(LOWORD(hkl))`) belongs to a

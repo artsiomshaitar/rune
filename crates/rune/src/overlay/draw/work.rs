@@ -14,7 +14,7 @@ pub(in crate::overlay) fn post_step_check(overlay: &mut OverlayFrame<'_>, _info:
         return PostStepCheck::Keep;
     }
     if !overlay.content_resized && let Some(next) = overlay.core.take_live_fit_resize(overlay.app.rt_mut()) {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if overlay.core.wayland_request_content_resize(next) {
             return PostStepCheck::Hold;
         }
@@ -295,7 +295,7 @@ pub(in crate::overlay) fn settle(overlay: &mut OverlayFrame<'_>, submitted: Inst
     // If the device was lost during a layer surface's own present, Mesa never committed the
     // buffer or the `wl_surface.frame` callback we just requested, so take the surface down
     // instead of waiting on a callback that will never arrive.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     if matches!(overlay.core.surface.live().map(|l| &l.backing), Some(Backing::Layer(_)))
         && overlay.core.gpu.as_ref().is_some_and(|gpu| gpu.is_lost())
     {
