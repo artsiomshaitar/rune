@@ -106,8 +106,10 @@ from a `CADisplayLink` that pauses while nothing animates. The Siri Remote arriv
 (`rune::remote`): arrows as arrows, Select as Space (which presses the focused control) and Menu
 as Escape; a held arrow repeats, and a swipe on the touch surface sends an arrow per 320 points.
 `menu_exits` says when Menu goes to the system instead, which on the first screen returns to the
-Home screen. A screen of cards usually owns its focus in state and moves it in `on_key`, so
-the same keys drive it in a desktop window and in tests.
+Home screen. Arrows move focus between `focusable` elements by geometry (see "Spatial focus"),
+with `focus_section` for rows and nav bars and `on_focus_move` for a screen's own rules; a
+screen that owns its focus in state can still move it in `on_key`, which takes the arrows first,
+so the same keys drive it in a desktop window and in tests.
 
 `scripts/tvos-app <package>` builds for `aarch64-apple-tvos-sim`, writes the `.app` with the
 `Info.plist` the shell needs (the scene delegate is `RuneTVSceneDelegate`), signs it ad hoc and
@@ -269,9 +271,27 @@ consumes them:
 10. **Focused `TextEdit` editor:** handles typing, caret motion, selection, and clipboard shortcuts.
 11. **Focused `App::on_key`:** fallback with `tx.focused()` set for keys the focused control
     passed up.
-12. **Selectable text copy:** `Cmd/Ctrl+A` and `Cmd/Ctrl+C` on active read-only selections.
-13. **Viewport paging:** `PageUp`, `PageDown`, `Home`, and `End` scroll the nearest overflowing
+12. **Spatial focus:** arrows move focus or are held (see below).
+13. **Selectable text copy:** `Cmd/Ctrl+A` and `Cmd/Ctrl+C` on active read-only selections.
+14. **Viewport paging:** `PageUp`, `PageDown`, `Home`, and `End` scroll the nearest overflowing
     scroll viewport around focus, the pointer, or the tree.
+
+**Spatial focus** (`cx.spatial_focus()`, on by default once a Siri Remote sends input): arrows
+move focus to the nearest focusable element that way, from where the elements are drawn, as the
+tvOS focus engine does. An arrow with nothing focused focuses the element last focused, else the
+first. For a move from the focused rect `F` to a candidate `C`: `C` must lie in the half-plane
+that way (its near edge at or past `F`'s centre line, its far edge past `F`'s far edge);
+candidates that overlap `F` across the move beat those that don't; then the nearer wins (the gap
+along the move for overlapping ones, the distance between closest edges for the rest, to the half
+point); then the better centred across the move; then document order. `.focus_section()` makes a
+container one target the size of its frame from outside: entering it lands on its last focus,
+else on its member nearest the press, so a nav bar or a row of posters is "back where you left".
+`.on_focus_move(|s, mv: &FocusMove, tx| ..)` on the focused element or any ancestor replaces a
+move: it gets the direction, the focused element and every other candidate (`FocusCandidate`:
+key, path, drawn rect, section key) with the default's index, and returns `FocusTarget::To(key)`,
+`Held` or `Default` (ask the next hook out, then the rule). A press with nowhere to go is held,
+not dropped: `.on_focus_held(|s, dir, tx| ..)` hears it, to play a bump. An app's `on_key` that
+takes the arrows bypasses it, and Tab is unchanged.
 
 ### Windows, trays, overlays, and media
 

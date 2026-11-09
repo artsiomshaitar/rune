@@ -48,6 +48,8 @@ pub(crate) struct ViewDefaults {
     pub(crate) force_focus_rings: bool,
     /// [`Cx::mark_texts`].
     pub(crate) marks: Rc<[super::TextMark]>,
+    /// [`Cx::spatial_focus`].
+    pub(crate) spatial_focus: bool,
 }
 
 pub use rune_core::Waker;
@@ -216,6 +218,7 @@ impl CxCore {
     pub(crate) fn disabled_cursor(&mut self, cursor: crate::el::Cursor) { self.defaults.disabled_cursor = Some(cursor); }
     pub(crate) fn force_focus_rings(&mut self) { self.defaults.force_focus_rings = true; }
     pub(crate) fn web_focus(&mut self) { self.defaults.web_focus = true; }
+    pub(crate) fn spatial_focus(&mut self) { self.defaults.spatial_focus = true; }
     pub(crate) fn press_on_return(&mut self) { self.defaults.press_on_return = true; }
     pub(crate) fn tab_into_view(&mut self) { self.defaults.tab_into_view = true; }
     pub(crate) fn focus_into_popovers(&mut self) { self.defaults.focus_into_popovers = true; }
@@ -419,6 +422,15 @@ impl<S> Cx<S> {
     /// rather than landing on its close button. Set it on every run of the view.
     #[inline(always)]
     pub fn web_focus(&mut self) { self.core.web_focus(); }
+    /// Arrow keys move focus to the nearest focusable element that way, as the tvOS focus
+    /// engine does, once nothing else took them (a focused control's own keys, a roving
+    /// [`El::focus_group`](crate::El::focus_group), the app's `on_key`). An arrow with nothing
+    /// focused focuses the element last focused, else the first. See "Spatial focus" in the
+    /// crate README for the rule, [`El::focus_section`](crate::El::focus_section) and the hooks
+    /// that override it. On by default under a Siri Remote ([`crate::remote`]). Set it on every
+    /// run of the view.
+    #[inline(always)]
+    pub fn spatial_focus(&mut self) { self.core.spatial_focus(); }
     /// Unmodified Return activates any focused focusable control with `on_press` (matching
     /// [`El::press_on_return`](crate::El::press_on_return) window-wide, including internal
     /// `rune-kit` buttons such as `Dialog` and `Popover` close buttons), without enabling

@@ -328,6 +328,8 @@ pub(crate) struct KeyboardState {
     pub(super) key_releases: crate::runtime::key_releases::KeyReleases,
     /// The open modals and where focus returns as each closes (`modal_focus`).
     pub(super) modal_focus: crate::runtime::modal_focus::ModalFocus,
+    /// Arrow-key focus by geometry and each section's last focus (`spatial`).
+    pub(in crate::runtime) spatial: crate::runtime::spatial::SpatialFocus,
     /// Focus when the running commit began, before a new view's focus request applied: what a
     /// modal that opens in this commit returns focus to.
     pub(in crate::runtime) focus_before_commit: Option<String>,
@@ -392,6 +394,7 @@ impl KeyboardState {
             tab_visits_controls: false,
             media_keys: false,
             modal_focus: crate::runtime::modal_focus::ModalFocus::Closed,
+            spatial: Default::default(),
             focus_before_commit: None,
             focus_request: None,
             focus_owed: None,

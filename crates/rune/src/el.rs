@@ -51,6 +51,7 @@ mod scroll;
 mod selection_scope;
 mod selection_style;
 mod shader;
+mod spatial;
 mod sticky;
 mod text;
 
@@ -77,6 +78,7 @@ pub(crate) use crate::clipboard::tx::{
 pub use crate::cursor::{Cursor, CursorImage};
 pub use crate::states::StateAccess;
 pub use direction::Direction;
+pub use spatial::{FocusCandidate, FocusDirection, FocusMove, FocusTarget};
 pub(crate) use direction::{DirEffect, DirEvent, Flow, Pin, mirror_anchor, mirror_side, mirror_visual, step as step_direction};
 pub use drop::{DropDescription, DropDescriptionKind, DropFeedback, DropInfo, FileDragId};
 pub(crate) use drop::{DropHoverFn, DropSpec};

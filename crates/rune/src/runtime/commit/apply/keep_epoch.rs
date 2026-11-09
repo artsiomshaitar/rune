@@ -212,7 +212,7 @@ fn same_focus(a: &crate::cold::Cold<crate::el::FocusSpec>, b: &crate::cold::Cold
     }
     let crate::el::FocusSpec {
         physical, focus_lost, enabled, opt_out, disabled, press_focus, autofocus, tab_always, order, group,
-        directional, selected, reveal_selected, selected_row, preserve_on_press, ring, ring_radius,
+        directional, section, on_move, on_held, selected, reveal_selected, selected_row, preserve_on_press, ring, ring_radius,
         within, ring_off, flat_within, within_keyboard, ring_for, default, press_on_return, highlight,
         fill, border, follows, return_to, below, hover_below, wheel_dismiss, set_value, step,
         step_limit, key_up, key, key_preview, caret_browsing,
@@ -228,6 +228,9 @@ fn same_focus(a: &crate::cold::Cold<crate::el::FocusSpec>, b: &crate::cold::Cold
         && a.order == *order
         && a.group == *group
         && a.directional == *directional
+        && a.section == *section
+        && a.on_move.is_some() == on_move.is_some()
+        && a.on_held.is_some() == on_held.is_some()
         && a.selected == *selected
         && a.reveal_selected == *reveal_selected
         && a.selected_row == *selected_row
