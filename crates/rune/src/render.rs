@@ -445,7 +445,9 @@ impl Renderer {
     }
 
     pub(crate) fn try_new_classified(device: &wgpu::Device, format: wgpu::TextureFormat) -> Result<Renderer, ShaderError> {
-        Self::try_create(device, format, None, cfg!(target_os = "macos"))
+        // tvOS too: Apple TV GPUs pay for Windfoil's larger shader on every fragment, and tvOS
+        // text defaults to `FontSmoothing::Off`, which never asks for outlines.
+        Self::try_create(device, format, None, cfg!(any(target_os = "macos", target_os = "tvos")))
     }
 
     /// Overrides whether colours are sRGB-encoded for blending (`true` by default for
