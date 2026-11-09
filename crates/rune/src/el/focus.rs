@@ -4,6 +4,7 @@ use std::rc::Rc;
 
 use crate::color::Color;
 use crate::el::{El, InputKeyFn, Outline, PressFn, RoleTag, SetValueFn, StepFn, StepLimitFn, Tx};
+use crate::el::spatial::{FocusHeldFn, FocusMoveFn};
 use crate::states::downcast;
 
 #[derive(Clone)]
@@ -26,6 +27,12 @@ pub(crate) struct FocusSpec {
     /// [`crate::El::directional_focus`]: unhandled arrow keys move focus geometrically among
     /// focusable descendants while keeping all controls as normal Tab stops.
     pub directional: bool,
+    /// `focus_section`.
+    pub section: bool,
+    /// `on_focus_move`.
+    pub on_move: Option<FocusMoveFn>,
+    /// `on_focus_held`.
+    pub on_held: Option<FocusHeldFn>,
     pub selected: bool,
     pub reveal_selected: bool,
     /// [`crate::El::virtual_selected_row`]: `Some` once set, holding the selected row's key.
@@ -92,6 +99,9 @@ impl crate::cold::Empty for FocusSpec {
         order: 0,
         group: false,
         directional: false,
+        section: false,
+        on_move: None,
+        on_held: None,
         selected: false,
         reveal_selected: false,
         selected_row: None,

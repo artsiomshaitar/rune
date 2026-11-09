@@ -3,7 +3,8 @@ use super::*;
 
 impl RuntimeCore {
     /// Offer a logical key that already passed `held_gate` to the app, the focused
-    /// input's handler, focus traversal and the focused editor, in that order.
+    /// input's handler, focus traversal, the focused editor, the app again and spatial focus,
+    /// in that order.
     pub(in crate::runtime) fn route_key(&mut self, app: &mut dyn AppDriver, ev: &KeyEvent, repeat: bool, one: &mut Tx) -> bool {
         let physical_key = one.physical_key;
         one.by_keys = true;
@@ -122,6 +123,7 @@ impl RuntimeCore {
             return true;
         }
         one.physical_key = None;
+        if self.spatial_key(app, ev, one) { return true; }
         if ev.edit_command() == Some('v') && self.app_paste_handler().is_some() {
             self.edit.paste_request = Some(None);
             return true;

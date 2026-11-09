@@ -50,6 +50,7 @@ mod ride_trailing;
 mod scroll;
 mod selection_scope;
 mod selection_style;
+mod spatial;
 mod sticky;
 mod text;
 
@@ -72,6 +73,7 @@ pub use anchor::{Anchor, Side, anchor_rect, anchor_rect_in};
 pub(crate) use crate::clipboard::tx::{ClipboardRead, CopyImageCallback, CopyImageFn, ReadFn};
 pub use crate::cursor::{Cursor, CursorImage};
 pub use direction::Direction;
+pub use spatial::{FocusCandidate, FocusDirection, FocusMove, FocusTarget};
 pub(crate) use direction::{DirEffect, DirEvent, Flow, Pin, mirror_anchor, mirror_side, mirror_visual, step as step_direction};
 pub use drop::{DropDescription, DropDescriptionKind, DropFeedback, DropInfo};
 pub(crate) use drop::{DropHoverFn, DropSpec};

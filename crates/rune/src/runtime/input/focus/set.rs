@@ -180,6 +180,9 @@ impl RuntimeCore {
             let (mark, at) = (self.tree.nodes[mark].path.clone(), self.tree.nodes[at].path.clone());
             self.kbd.focus.remember_scope(mark, at);
         }
+        if self.kbd.focus.path().is_some() {
+            self.remember_section_focus();
+        }
         self.sync_side_focus(app);
         if moved {
             self.cancel_pending_caret();
