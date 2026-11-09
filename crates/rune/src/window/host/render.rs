@@ -527,7 +527,7 @@ pub(super) fn submit_and_present_window(
     {
         damage::vulkan_present::set_present_rects(surface, rects);
     }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     if host.wayland && let Some(blur) = l.native.wayland_backdrop.as_mut() {
         let rt = host.app.rt();
         blur.sync_frame_materials(
@@ -542,7 +542,7 @@ pub(super) fn submit_and_present_window(
             false,
         );
     }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     if host.wayland && (host.frame_presented.wanted() || host.app.rt().has_pending_after_presented() || host.after_presented.has_pending_wayland_presentation()) {
         if l.native.wayland_present.is_none() && !l.native.wayland_present_probed {
             l.native.wayland_present_probed = true;
@@ -550,7 +550,7 @@ pub(super) fn submit_and_present_window(
         }
         if let Some(wp) = l.native.wayland_present.as_mut() { *drawable = wp.request_feedback(); }
     }
-    #[cfg(not(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))))]
+    #[cfg(not(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))))]
     let _ = drawable;
     #[cfg(all(target_os = "windows", feature = "windows-system-material"))]
     let materials_ok = {

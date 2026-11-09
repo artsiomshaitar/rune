@@ -253,7 +253,7 @@ impl crate::runtime::HostState {
 
     /// Opens `link` on Unix desktop with an optional Wayland `XDG_ACTIVATION_TOKEN`, or records
     /// it off a live window.
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "android"))))]
     pub(crate) fn open_link_with_token(&mut self, link: &Link, token: Option<&str>) -> Result<(), OpenUrlError> {
         if !self.open_urls_natively {
             self.push_url_request(link.url.clone());
@@ -351,7 +351,7 @@ fn open(url: &str) -> Result<(), OpenUrlError> {
     if result as usize > 32 { Ok(()) } else { Err(OpenUrlError::Failed(format!("ShellExecute returned {}", result as usize))) }
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "android"))))]
 fn open(url: &str) -> Result<(), OpenUrlError> {
     wayland::open_xdg(url, None)
 }
@@ -366,7 +366,7 @@ fn open(url: &str) -> Result<(), OpenUrlError> {
     crate::platform::android::open_url(url).map_err(OpenUrlError::Failed)
 }
 
-#[cfg(not(any(target_arch = "wasm32", target_os = "macos", target_os = "ios", target_os = "windows", target_os = "android", all(unix, not(any(target_os = "ios", target_os = "android"))))))]
+#[cfg(not(any(target_arch = "wasm32", target_os = "macos", target_os = "ios", target_os = "windows", target_os = "android", all(unix, not(any(target_os = "ios", target_os = "tvos", target_os = "android"))))))]
 fn open(_: &str) -> Result<(), OpenUrlError> { Err(OpenUrlError::Failed("this platform can't open links".into())) }
 
 #[cfg(test)]

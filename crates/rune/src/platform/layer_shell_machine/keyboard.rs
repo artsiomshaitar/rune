@@ -16,7 +16,7 @@ pub(crate) enum FocusState {
 }
 
 impl FocusState {
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))), allow(dead_code))]
     pub(crate) fn focused(self) -> bool { matches!(self, FocusState::Focused) }
 }
 
@@ -69,7 +69,7 @@ pub(crate) fn step(state: &mut FocusState, event: FocusEvent) -> Effects<FocusEf
 
 /// Last modifier mask sent by `wl_keyboard.modifiers`, reapplied whenever a new `keymap`
 /// replaces the XKB state (e.g. layout switch or `Modifiers` arriving before `Keymap`).
-#[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+#[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))), allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct ModState {
     pub(crate) depressed: u32,
@@ -278,7 +278,7 @@ pub(crate) fn supports_keys(policy: crate::KeyPolicy, layer_version: u32, has_se
 /// offset of 8. `None` for a code that would overflow (the last eight `u32` values, a wire
 /// key no keyboard sends), which the handler drops rather than panicking on in debug or
 /// wrapping onto keycode 7 in release.
-#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
 pub(crate) fn xkb_keycode(key: u32) -> Option<u32> {
     key.checked_add(8)
 }

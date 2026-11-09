@@ -13,7 +13,7 @@
 pub(crate) mod machine;
 #[cfg(target_os = "macos")]
 mod macos;
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 mod wayland;
 #[cfg(any(target_os = "windows", test))]
 pub(crate) mod win32;
@@ -33,7 +33,7 @@ enum PlatformGuard {
     Mac(macos::MacGuard),
     #[cfg(target_os = "windows")]
     Win32(win32::Win32Guard),
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     Wayland(wayland::WaylandGuard),
     #[cfg(all(target_os = "linux", feature = "dbus", x11))]
     X11(x11::X11Guard),
@@ -151,7 +151,7 @@ fn acquire_platform(
             .map(PlatformGuard::Win32)
             .map_err(str::to_owned);
     }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     {
         if wayland {
             let window = window.ok_or_else(|| "Wayland window unavailable".to_owned())?;
@@ -175,7 +175,7 @@ fn acquire_platform(
     #[cfg(not(any(
         target_os = "macos",
         target_os = "windows",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")),
     )))]
     {
         let _ = (window, wayland, reason);

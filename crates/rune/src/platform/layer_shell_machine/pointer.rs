@@ -15,7 +15,7 @@ pub(crate) const FINGER_POINTS_PER_AXIS_UNIT: f64 = 120.0 / 10.0;
 /// Rescales a non-precise layer-shell [`WheelInput`] (`axis_value120` / `axis_discrete`) from
 /// [`WHEEL_LINE_POINTS`] to `wheel_line`, leaving touchpad / continuous (`precise == true`)
 /// deltas untouched.
-#[cfg_attr(not(any(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")), test)), allow(dead_code))]
+#[cfg_attr(not(any(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")), test)), allow(dead_code))]
 pub(crate) fn apply_wheel_line(mut wheel: WheelInput, wheel_line: Option<f32>) -> WheelInput {
     if !wheel.precise && let Some(line) = wheel_line {
         if wheel.dx != 0.0 {

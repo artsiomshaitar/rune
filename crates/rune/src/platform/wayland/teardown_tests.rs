@@ -9,7 +9,7 @@ fn teardown_sync_timeout_is_bounded() {
     assert_ne!(SyncOutcome::Answered, SyncOutcome::TimedOut);
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 mod wire_tests {
     use std::io::{Read, Write};
     use std::os::unix::net::UnixStream;

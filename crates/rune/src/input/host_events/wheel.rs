@@ -255,7 +255,7 @@ pub(crate) fn wheel_from_delta(
             is_macos: cfg!(target_os = "macos"),
             is_win_or_linux: cfg!(any(
                 target_os = "windows",
-                all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+                all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")),
             )),
             // On macOS too: Chromium hands a page Ctrl + wheel and a trackpad pinch alike, as a
             // wheel with `ctrlKey`, so a zoom handler hears both (`MagnifyEvent::wheel` tells them

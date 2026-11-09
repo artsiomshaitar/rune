@@ -1,5 +1,5 @@
 pub(crate) mod accent;
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 pub(crate) mod activation;
 pub(crate) mod app_icon;
 pub(crate) mod caret_blink;
@@ -27,9 +27,9 @@ pub mod ios;
 #[cfg(all(test, not(target_os = "ios")))]
 pub(crate) mod ios;
 pub(crate) mod languages;
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 pub(crate) mod layer_shell;
-#[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
 pub(crate) mod layer_shell_machine;
 #[cfg(any(test, target_os = "linux"))]
 pub(crate) mod linux_color_scheme;
@@ -48,13 +48,16 @@ pub(crate) mod preferences;
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) mod ready_signal;
 pub(crate) mod reopen;
+pub mod remote;
 pub(crate) mod scroll_bars;
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 pub(crate) mod session_lock;
 pub(crate) mod session_lock_machine;
 pub(crate) mod text_offsets;
 pub(crate) mod text_scale;
-#[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(target_os = "tvos")]
+pub mod tvos;
+#[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
 pub(crate) mod wayland;
 #[cfg(target_arch = "wasm32")]
 pub mod web;

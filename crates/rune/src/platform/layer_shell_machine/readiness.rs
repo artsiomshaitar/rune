@@ -116,14 +116,14 @@ impl State {
     }
 
     /// The compositor has sent at least one `configure` and the surface is still open.
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn is_ready(&self) -> bool {
         matches!(self, State::Ready { .. })
     }
 
     /// `zwlr_layer_surface_v1.closed` arrived and the surface is waiting for its sync answer
     /// or output removal.
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn closing(&self) -> bool {
         matches!(self, State::Closing)
     }
@@ -134,7 +134,7 @@ impl State {
     }
 
     /// Why the surface ended, once it has reached `State::Ended`.
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn close_kind(&self) -> Option<CloseKind> {
         match *self {
             State::Ended(kind) => Some(kind),

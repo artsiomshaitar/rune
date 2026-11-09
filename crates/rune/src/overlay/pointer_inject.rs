@@ -492,7 +492,7 @@ impl OverlayCore {
     }
 
     /// Wayland/XWayland `Input::Wheel` routed through `PointerOwnership` and `wheel_core`.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(super) fn native_surface_wheel(&mut self, app: &mut dyn OverlayApp, wheel: host_events::WheelInput) -> bool {
         if self.pointer_owner.step(OwnershipEvent::Wheel(InputSource::Native)).is_empty() { return false; }
         let wheel = crate::platform::layer_shell_machine::pointer::apply_wheel_line(wheel, app.rt().wheel_line());
@@ -500,7 +500,7 @@ impl OverlayCore {
     }
 
     /// Wayland/XWayland `Input::Move` routed through `PointerOwnership`.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(super) fn native_surface_move(&mut self, app: &mut dyn OverlayApp, x: f32, y: f32) {
         if self.pointer_owner.step(OwnershipEvent::Move(InputSource::Native)).is_empty() { return; }
         let zoom = app.rt().zoom();

@@ -8,7 +8,7 @@ use crate::window::DriverBridge;
 
 /// Maps `rt.hit_regions()` from logical view points into logical window points via
 /// [`RuntimeCore::to_window`], borrowing directly when empty or unzoomed (`zoom == 1.0`).
-#[cfg_attr(any(target_os = "ios", target_os = "android"), allow(dead_code))]
+#[cfg_attr(any(target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
 pub(in crate::overlay) fn window_hit_regions(rt: &RuntimeCore) -> Cow<'_, [[f32; 4]]> {
     let regions = rt.hit_regions();
     if regions.is_empty() || rt.zoom() == 1.0 {
@@ -34,7 +34,7 @@ impl OverlayCore {
         });
         let active = self.presence.shown() && input != OverlayInput::None && over;
         let want = rt.cursor();
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if let Some(Live { backing: Backing::Layer(layer), .. }) = self.surface.live_mut() {
             layer.set_cursor(if active { want } else { crate::el::Cursor::Default });
             return;
@@ -46,7 +46,7 @@ impl OverlayCore {
         if let Some(panel) = &self.panel { panel.set_cursor(active.then_some(want)); }
     }
 
-    #[cfg_attr(any(target_os = "ios", target_os = "android", wayland_only), allow(dead_code))]
+    #[cfg_attr(any(target_os = "ios", target_os = "tvos", target_os = "android", wayland_only), allow(dead_code))]
     pub(in crate::overlay) fn observe_pointer(&mut self, app: &mut dyn OverlayApp, x: f32, y: f32) {
         if self.pointer_owner.step(pointer_inject::OwnershipEvent::Move(pointer_inject::InputSource::Native)).is_empty() {
             return;
@@ -75,7 +75,7 @@ impl OverlayCore {
             _ => None,
         };
         let wake = crate::sync::lock_unpoisoned(&self.shared.wake).clone();
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if matches!(self.surface.live().map(|l| &l.backing), Some(Backing::Layer(_))) {
             let image = crate::drag_out::capture_and_notify(&start.item, rt.clear_color(), start.rect, source);
             let (sink, path) = (rt.drag_end_sink(), start.path.clone());
@@ -306,7 +306,7 @@ impl OverlayCore {
 
     /// Syncs hovered `DropFeedback` and pending `Tx::finish_drop` resolutions to Wayland layer-shell.
     pub(in crate::overlay) fn sync_drop_feedback(&mut self, rt: &mut RuntimeCore) {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if let Some(Live { backing: Backing::Layer(layer), .. }) = self.surface.live_mut() {
             layer.set_drop_feedback(rt.drop_feedback());
             for (_, op) in rt.take_drop_finishes() {
@@ -329,7 +329,7 @@ impl OverlayCore {
         let Some(scale) = self.live_scale() else { return false };
         #[cfg(not(target_os = "windows"))]
         let _ = scale;
-        #[cfg(not(any(target_os = "ios", target_os = "android")))]
+        #[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android")))]
         let regions = window_hit_regions(rt);
         #[cfg(target_os = "macos")]
         if let Some(panel) = &self.panel { panel.set_regions(&regions); }
@@ -338,7 +338,7 @@ impl OverlayCore {
         let Some(live) = self.surface.live() else { return false };
         #[cfg(x11)]
         if self.options.input.resolved(self.interactive) == OverlayInput::Regions && let Some(x11) = &mut self.x11 { x11.regions(&regions, live.scale); }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if let Backing::Layer(layer) = &live.backing { return layer.input_regions(&regions, self.interactive); }
         let _ = (live, rt);
         false
@@ -351,13 +351,13 @@ impl OverlayCore {
         let Some(input) = self.pending_input.take() else { return };
         self.options.input = input;
         let resolved = input.resolved(self.interactive);
-        #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "android"))]
+        #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"))]
         let _ = resolved;
         #[cfg(target_os = "macos")]
         if let Some(panel) = &self.panel { panel.set_input(resolved); }
         #[cfg(target_os = "windows")]
         if let Some(native) = &mut self.native { native.set_input(resolved); }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         {
             #[cfg(x11)]
             if let Some(x11) = &mut self.x11 { x11.set_input(resolved); }
@@ -382,7 +382,7 @@ impl OverlayCore {
             }
         }
         self.publish_regions(rt);
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         self.commit_live_layer();
     }
 

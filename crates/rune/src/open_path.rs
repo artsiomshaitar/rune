@@ -19,7 +19,7 @@
 //! [`crate::Runtime::take_path_requests`].
 
 use std::ffi::OsStr;
-#[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))), test))]
+#[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "android"))), test))]
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
@@ -79,7 +79,7 @@ pub struct PathRequest {
 const SUPPORTED_PLATFORM: bool = cfg!(any(
     target_os = "macos",
     target_os = "windows",
-    all(unix, not(any(target_os = "ios", target_os = "android"))),
+    all(unix, not(any(target_os = "ios", target_os = "tvos", target_os = "android"))),
 ));
 
 impl crate::Tx {
@@ -199,7 +199,7 @@ impl crate::runtime::RuntimeCore {
 /// Encodes an absolute Unix path's raw bytes as an RFC 8089 `file://` URI for
 /// `org.freedesktop.FileManager1.ShowItems`. Returns `None` if `bytes` is empty, does not
 /// start with `/`, or contains an interior NUL byte.
-#[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")), feature = "dbus"), test))]
+#[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "android")), feature = "dbus"), test))]
 fn file_uri_from_bytes(bytes: &[u8]) -> Option<String> {
     if !bytes.starts_with(b"/") || bytes.contains(&0) {
         return None;
@@ -219,7 +219,7 @@ fn file_uri_from_bytes(bytes: &[u8]) -> Option<String> {
 
 /// The directory to open with `xdg-open` when `reveal_path` falls back without `FileManager1`
 /// or the `OpenURI` portal.
-#[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))), test))]
+#[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "android"))), test))]
 fn reveal_fallback_target(path: &Path) -> PathBuf {
     match path.parent() {
         Some(parent) if !parent.as_os_str().is_empty() => parent.to_path_buf(),
@@ -230,7 +230,7 @@ fn reveal_fallback_target(path: &Path) -> PathBuf {
 
 /// Guards a path passed to `xdg-open` so it never starts with `-` (which `xdg-open` parses as
 /// an option flag and cannot escape with `--`).
-#[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))), test))]
+#[cfg(any(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "android"))), test))]
 fn xdg_open_arg(path: &Path) -> OsString {
     #[cfg(unix)]
     let starts_with_dash = {
@@ -296,7 +296,7 @@ fn windows_shell_wide_from_units(units: &[u16]) -> Vec<u16> {
 #[cfg(any(
     target_os = "macos",
     target_os = "windows",
-    all(unix, not(any(target_os = "ios", target_os = "android"))),
+    all(unix, not(any(target_os = "ios", target_os = "tvos", target_os = "android"))),
 ))]
 fn resolve_path(path: &Path) -> PathBuf {
     if path.is_relative() {
@@ -631,7 +631,7 @@ async fn open_uri_portal(
 
 #[cfg(all(
     unix,
-    not(any(target_os = "macos", target_os = "ios", target_os = "android")),
+    not(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "android")),
     not(all(target_os = "linux", feature = "dbus")),
 ))]
 fn dispatch_native(request: PathRequest) -> Result<(), OpenPathError> {
@@ -663,7 +663,7 @@ fn dispatch_native(request: PathRequest) -> Result<(), OpenPathError> {
     tx.send(request).map_err(|_| OpenPathError::Failed("open_path worker stopped".into()))
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "android"))))]
 fn spawn_xdg_open(path: &Path) -> Result<(), OpenPathError> {
     let arg = xdg_open_arg(path);
     let mut child = std::process::Command::new("xdg-open")
@@ -681,7 +681,7 @@ fn spawn_xdg_open(path: &Path) -> Result<(), OpenPathError> {
 #[cfg(not(any(
     target_os = "macos",
     target_os = "windows",
-    all(unix, not(any(target_os = "ios", target_os = "android"))),
+    all(unix, not(any(target_os = "ios", target_os = "tvos", target_os = "android"))),
 )))]
 fn dispatch_native(_: PathRequest) -> Result<(), OpenPathError> {
     Err(OpenPathError::Unsupported)

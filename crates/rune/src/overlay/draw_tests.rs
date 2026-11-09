@@ -156,7 +156,7 @@ fn layer_shell_ime_routes_preedit_commit_and_cursor_rect_through_ime_sync() {
     assert_eq!(rt.state.preedit(), None);
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 #[test]
 fn surface_input_cancel_cancels_active_drag_without_clicking_and_allows_next_tap() {
     use super::super::{AppSpec, Overlay, OverlayOptions, OverlaySpec, Presence};

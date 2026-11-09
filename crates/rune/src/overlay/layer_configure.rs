@@ -9,14 +9,14 @@
 //! wait cleanly.
 
 use super::*;
-#[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
 use crate::machine::Effects;
-#[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
 use crate::platform::layer_shell_machine::scale::SurfaceScale;
 
 /// Where a Wayland layer-shell overlay sits between initial bufferless commit and its first
 /// compositor `configure`.
-#[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) enum Phase {
     /// No Wayland layer surface is waiting for its initial `configure`.
@@ -29,7 +29,7 @@ pub(super) enum Phase {
     Configuring { scale: SurfaceScale },
 }
 
-#[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Event {
     /// A new unconfigured `LayerSurface` was created and committed with initial monitor `scale`.
@@ -51,7 +51,7 @@ pub(super) enum Event {
     Cancel,
 }
 
-#[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Effect {
     /// Create the GPU surface for the now-configured `LayerSurface` at `(width, height)`
@@ -67,7 +67,7 @@ pub(super) enum Effect {
 
 /// Outcome of attempting to start a Wayland layer surface before its initial `configure`.
 #[cfg_attr(
-    not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))),
+    not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))),
     allow(dead_code)
 )]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -83,7 +83,7 @@ pub(super) enum StartLayer {
     Failed(&'static str),
 }
 
-#[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
 pub(super) fn step(phase: &mut Phase, event: Event) -> Effects<Effect> {
     match (*phase, event) {
         (Phase::Idle, Event::Started { scale }) => {
@@ -127,40 +127,40 @@ pub(super) fn step(phase: &mut Phase, event: Event) -> Effects<Effect> {
 /// compositor `configure`.
 #[derive(Default)]
 pub(in crate::overlay) struct PendingLayer {
-    #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
     pub(super) phase: Phase,
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(super) layer: Option<crate::platform::layer_shell::LayerSurface>,
 }
 
 impl PendingLayer {
     pub(super) fn is_pending(&self) -> bool {
-        #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
         {
             !matches!(self.phase, Phase::Idle)
         }
-        #[cfg(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))))]
+        #[cfg(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))))]
         {
             false
         }
     }
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(super) fn layer(&self) -> Option<&crate::platform::layer_shell::LayerSurface> {
         self.layer.as_ref()
     }
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(super) fn layer_mut(&mut self) -> Option<&mut crate::platform::layer_shell::LayerSurface> {
         self.layer.as_mut()
     }
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(super) fn is_live(&self) -> bool {
         self.layer.as_ref().is_some_and(crate::platform::layer_shell::LayerSurface::is_live)
     }
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(super) fn has_pending_events(&self) -> bool {
         self.layer.as_ref().is_some_and(crate::platform::layer_shell::LayerSurface::has_pending_events)
     }
@@ -171,12 +171,12 @@ impl OverlayCore {
         self.pending_layer.is_pending()
     }
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(super) fn has_live_pending_layer(&self) -> bool {
         self.pending_layer.is_live()
     }
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(super) fn has_pending_layer_events(&self) -> bool {
         self.pending_layer.has_pending_events()
     }
@@ -184,17 +184,17 @@ impl OverlayCore {
     /// Cancels and drops any Wayland layer surface waiting for its initial `configure`. Returns
     /// `true` when a pending layer surface was destroyed.
     pub(super) fn cancel_pending_layer(&mut self) -> bool {
-        #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
         {
             let effects = step(&mut self.pending_layer.phase, Event::Cancel);
             let dropped = effects.into_iter().any(|effect| effect == Effect::DropLayer);
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
             let had_layer = self.pending_layer.layer.take().is_some();
-            #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+            #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
             let had_layer = false;
             dropped || had_layer
         }
-        #[cfg(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))))]
+        #[cfg(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))))]
         {
             false
         }
@@ -203,7 +203,7 @@ impl OverlayCore {
     /// Updates placement and commits on a Wayland layer surface that is still awaiting its first
     /// `configure`.
     pub(super) fn resize_pending_layer(&mut self) {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if let Some(layer) = self.pending_layer.layer_mut() {
             layer.place(self.at);
             layer.commit();
@@ -211,7 +211,7 @@ impl OverlayCore {
     }
 
     /// Creates and commits a Wayland layer surface without blocking for its initial `configure`.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(super) fn start_layer(&mut self, event_loop: &ActiveEventLoop, showing: bool, secure_focus: bool) -> StartLayer {
         use winit::platform::wayland::MonitorHandleExtWayland;
         use winit::raw_window_handle::HasDisplayHandle;
@@ -333,7 +333,7 @@ impl OverlayCore {
         StartLayer::Started
     }
 
-    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
     pub(super) fn start_layer(&mut self, _event_loop: &ActiveEventLoop, _showing: bool, _secure_focus: bool) -> StartLayer {
         StartLayer::Fallback
     }
@@ -342,7 +342,7 @@ impl OverlayCore {
     /// Attaches the GPU surface once the initial `configure` arrives, or tears down cleanly on
     /// compositor `closed`, bound-output removal, or fatal display error.
     pub(super) fn poll_pending_layer(&mut self, app: &mut dyn OverlayApp) {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         {
             let Some(layer) = self.pending_layer.layer_mut() else { return };
             let changes = layer.dispatch();
@@ -412,7 +412,7 @@ impl OverlayCore {
                 }
             }
         }
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
         let _ = app;
     }
 }

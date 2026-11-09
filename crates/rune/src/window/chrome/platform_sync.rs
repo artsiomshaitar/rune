@@ -49,7 +49,7 @@ pub(in crate::window) fn sync_platform_core(l: &mut Win, rt: &mut RuntimeCore, s
             }
         }
     }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     {
         if l.native.drop_target.is_some() {
             crate::platform::wayland::drop::set_feedback(&l.window, rt.drop_feedback());
@@ -60,7 +60,7 @@ pub(in crate::window) fn sync_platform_core(l: &mut Win, rt: &mut RuntimeCore, s
             let _ = rt.take_drop_finishes();
         }
     }
-    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
     let _ = rt.take_drop_finishes();
     clipboard.flush_core(rt);
     if !ime_waits { host_events::sync_ime(&l.window, rt, ime, focused); }

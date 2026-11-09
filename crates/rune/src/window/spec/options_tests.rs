@@ -223,7 +223,7 @@ fn effective_app_id_prefers_window_override_and_falls_back_to_process() {
     assert_eq!(effective_app_id(None, None), None);
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 #[test]
 fn apply_unix_app_id_sets_winit_name_with_window_precedence_and_process_fallback() {
     let base = || WindowOptions::default().attributes("Chooser", (640.0, 480.0), None, true);
@@ -253,7 +253,7 @@ fn apply_unix_app_id_sets_winit_name_with_window_precedence_and_process_fallback
     );
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 #[test]
 fn host_creation_and_wayland_activation_use_per_window_app_id() {
     let create = include_str!("../host/create/plan.rs");

@@ -26,7 +26,7 @@ impl Host {
         // `App::float_on_open`: release fixed min/max size limits on the first paint after the
         // first frame completes (after winit receives the Wayland frame callback confirming the
         // mapping commit was applied).
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if let Some(l) = &mut self.win {
             for effect in float_on_open::step(&mut l.native.float_on_open, float_on_open::Event::Paint) {
                 match effect {
@@ -88,7 +88,7 @@ impl Host {
         // Wayland windows refresh chrome, desktop button layout, and configure state (decoration
         // mode, tiled edges, allowed actions, full screen, maximize) from winit's cached state
         // with no IPC.
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if self.wayland && let Some(l) = &self.win { sync_chrome_core(self.app.rt_mut(), l, self.chrome, self.titlebar); }
         // X11 `PropertyNotify` on EWMH/GTK WM-state atoms sets a per-window flag and asks for
         // `RedrawRequested`; sync chrome only when that flag fired, or refresh the caption without

@@ -48,7 +48,7 @@ impl SurfaceScale {
 
     /// Initial backing scale from winit's monitor `scale_factor()` before the compositor sends
     /// `preferred_scale` or `preferred_buffer_scale`.
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn from_monitor(scale_factor: f64, fractional_capable: bool) -> Self {
         if fractional_capable {
             if scale_factor.is_finite() && scale_factor > 0.0 {
@@ -67,7 +67,7 @@ impl SurfaceScale {
     }
 
     /// Floating-point scale factor (`device_px / logical_pt`) for layout and rendering.
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn as_f32(self) -> f32 {
         match self {
             Self::Integer(n) => n.max(1) as f32,
@@ -87,7 +87,7 @@ impl SurfaceScale {
 
     /// Converts `self` into a fractional scale (`n * 120` for integers) or an integer scale
     /// (`ceil(n / 120)` for fractions) to match the surface's active scaling mode.
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn coerce_mode(self, fractional_mode: bool) -> Self {
         if fractional_mode {
             match self {
@@ -130,7 +130,7 @@ impl SurfaceScale {
     /// - Integer fallback computes `logical * factor`, preserving divisibility by `factor` when
     ///   clamped to `max_dim >= factor` so `wl_surface.set_buffer_scale` never triggers
     ///   `wl_surface::error::invalid_size`.
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn buffer_size(self, logical: (f32, f32), max_dim: u32) -> (u32, u32) {
         let (lw, lh) = Self::logical_destination(logical);
         let max_dim = max_dim.max(1);
@@ -197,7 +197,7 @@ impl State {
         Self::Integer { sent_buffer_scale: None }
     }
 
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn fractional() -> Self {
         Self::Fractional {
             preferred_120: None,
@@ -206,14 +206,14 @@ impl State {
         }
     }
 
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn is_fractional(&self) -> bool {
         matches!(self, Self::Fractional { .. })
     }
 }
 
 /// Input to the per-surface scale state machine.
-#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum Event {
     /// `wp_fractional_scale_v1.preferred_scale(scale_120)` arrived.
@@ -225,7 +225,7 @@ pub(crate) enum Event {
 }
 
 /// Protocol or readiness action to perform in response to an [`Event`].
-#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Effect {
     /// Forward a new effective scale to `readiness`.
@@ -238,7 +238,7 @@ pub(crate) enum Effect {
 
 /// Advances `state` on `event` and returns the effects to carry out on the Wayland surface and
 /// readiness machine.
-#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
 pub(crate) fn step(state: &mut State, event: Event) -> Effects<Effect> {
     match (state, event) {
         (State::Fractional { preferred_120, .. }, Event::PreferredFractional(raw)) => {

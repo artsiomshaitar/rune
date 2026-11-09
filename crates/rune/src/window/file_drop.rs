@@ -20,7 +20,7 @@ pub(crate) struct FileDrop {
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum FileStep {
     Enter(Vec<PathBuf>, Option<(f32, f32)>),
-    #[cfg_attr(not(any(test, target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     EnterWith {
         paths: Vec<PathBuf>,
         at: (f32, f32),
@@ -30,7 +30,7 @@ pub(crate) enum FileStep {
     },
     #[cfg_attr(not(any(test, target_os = "macos")), allow(dead_code))]
     Move((f32, f32)),
-    #[cfg_attr(not(any(test, target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     MoveWith {
         at: (f32, f32),
         mods: crate::Mods,
@@ -38,7 +38,7 @@ pub(crate) enum FileStep {
         operation: Option<crate::DragOperation>,
     },
     Drop(Vec<PathBuf>, Option<(f32, f32)>),
-    #[cfg_attr(not(any(test, target_os = "macos", target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, target_os = "macos", target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     EnterTextWith {
         at: (f32, f32),
         mods: crate::Mods,
@@ -53,7 +53,7 @@ pub(crate) enum FileStep {
         allowed: crate::DragOperations,
         operation: Option<crate::DragOperation>,
     },
-    #[cfg_attr(not(any(test, target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     DropWith {
         paths: Vec<PathBuf>,
         at: (f32, f32),
@@ -61,7 +61,7 @@ pub(crate) enum FileStep {
         allowed: crate::DragOperations,
         operation: Option<crate::DragOperation>,
     },
-    #[cfg_attr(not(any(test, target_os = "macos", target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, target_os = "macos", target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     DropTextWith {
         text: String,
         at: (f32, f32),

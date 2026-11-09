@@ -599,7 +599,7 @@ pub(crate) fn should_take_select(ime: &WIme) -> bool {
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub(crate) fn ime(rt: &mut RuntimeCore, window: &Window, ime_state: &mut ImeSync, ime: WIme) {
     ime_state.reset_dead_key();
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     if matches!(ime, WIme::Preedit(..) | WIme::Commit(_)) {
         window.reset_dead_keys();
     }

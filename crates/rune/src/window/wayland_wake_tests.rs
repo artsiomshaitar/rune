@@ -324,10 +324,10 @@ fn dispatch_pending_queues_drains_serial_every_turn_without_enabling_wake_on_rea
 }
 
 /// A host that took the primary selection as `source` (or none).
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 struct Claimer(Option<u64>, Rc<Cell<usize>>);
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 impl AnyHost for Claimer {
     fn resumed(&mut self, _: &ActiveEventLoop) {}
     fn user_event(&mut self, _: &ActiveEventLoop, _: WakeEvent) {}
@@ -342,7 +342,7 @@ impl AnyHost for Claimer {
 
 /// A request for our primary selection goes to the host that took it; when none has it (its
 /// window closed), the request gets no text, so the peer waiting on it isn't left hanging.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 #[test]
 fn a_primary_request_no_host_answers_gets_no_text() {
     let served = Rc::new(Cell::new(0));

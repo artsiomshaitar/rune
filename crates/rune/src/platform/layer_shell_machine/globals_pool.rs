@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex, Weak};
 /// and overlay on the same connection reuses one registry and one bound set of globals, and drops
 /// them cleanly once the last holder goes away.
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 pub(crate) struct DisplayPool<T> {
@@ -18,7 +18,7 @@ pub(crate) struct DisplayPool<T> {
 }
 
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 impl<T> DisplayPool<T> {
@@ -90,7 +90,7 @@ impl<T> DisplayPool<T> {
 /// generation whenever `dispatch_inner_queue` moves `> 0` events ensures each peer still reports
 /// pending events until it dispatches its own queue.
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 pub(crate) struct DrainTracker {
@@ -98,7 +98,7 @@ pub(crate) struct DrainTracker {
 }
 
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 impl DrainTracker {

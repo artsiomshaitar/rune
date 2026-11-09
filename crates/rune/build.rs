@@ -31,6 +31,7 @@ fn main() {
     println!("cargo::rerun-if-changed=build/consts.rs");
     x11_cfg();
     println!("cargo::rerun-if-changed=src/render/wgsl_minify.rs");
+    tvos_dispatch_shim();
     // Paths are from the package's folder, where cargo runs this.
     let read = |path: &str| {
         println!("cargo::rerun-if-changed={path}");
@@ -377,10 +378,25 @@ fn x11_cfg() {
     println!("cargo::rustc-check-cfg=cfg(wayland_only)");
     let os = std::env::var_os("CARGO_CFG_TARGET_OS").unwrap_or_default();
     let unix = std::env::var_os("CARGO_CFG_UNIX").is_some();
-    if !unix || ["macos", "ios", "android"].iter().any(|apple_or_android| os == *apple_or_android) { return; }
+    if !unix || ["macos", "ios", "tvos", "android"].iter().any(|apple_or_android| os == *apple_or_android) { return; }
     if std::env::var_os("CARGO_FEATURE_X11").is_some() {
         println!("cargo::rustc-cfg=x11");
     } else {
         println!("cargo::rustc-cfg=wayland_only");
+    }
+}
+
+/// tvOS only: winit's `objc2-foundation` 0.2 pulls in the `dispatch` crate, which links
+/// `-ldispatch` on every Apple target but macOS and iOS. tvOS has no such library to link;
+/// libdispatch is part of libSystem there. An empty `libdispatch.a` on the link path satisfies
+/// the flag without adding anything, and link paths from here reach every binary using Rune.
+fn tvos_dispatch_shim() {
+    if std::env::var_os("CARGO_CFG_TARGET_OS").is_none_or(|os| os != "tvos") {
+        return;
+    }
+    let Some(out) = std::env::var_os("OUT_DIR") else { return };
+    let dir = Path::new(&out).join("tvos-link");
+    if std::fs::create_dir_all(&dir).is_ok() && std::fs::write(dir.join("libdispatch.a"), b"!<arch>\n").is_ok() {
+        println!("cargo::rustc-link-search=native={}", dir.display());
     }
 }

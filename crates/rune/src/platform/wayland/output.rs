@@ -120,7 +120,7 @@ pub(crate) fn resolve(raw: Option<&RawOutput>, fallback: ResolvedOutput) -> Reso
 /// `zxdg_output_v1` has delivered initial metadata), so callers never observe half-applied
 /// scale, mode, rotation, or position updates.
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 #[derive(Default)]
@@ -130,7 +130,7 @@ pub(crate) struct OutputTracker {
 }
 
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 #[derive(Clone, Copy, Debug)]
@@ -143,7 +143,7 @@ struct TrackedRaw {
 }
 
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 impl OutputTracker {
@@ -248,7 +248,7 @@ impl OutputTracker {
 }
 
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 impl TrackedRaw {
@@ -259,7 +259,7 @@ impl TrackedRaw {
     }
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 mod wayland {
     use std::collections::HashMap;
 
@@ -708,7 +708,7 @@ mod wayland {
     }
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 pub(crate) use wayland::{OutputWatch, query};
 
 #[cfg(test)]

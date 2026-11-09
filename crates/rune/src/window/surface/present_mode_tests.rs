@@ -14,7 +14,7 @@ fn desktop_platforms_allow_no_vsync_opt_out() {
     let expected_desktop = cfg!(any(
         target_os = "macos",
         target_os = "windows",
-        all(unix, not(target_os = "ios"), not(target_os = "android")),
+        all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")),
     ));
     assert_eq!(
         ALLOW_NO_VSYNC, expected_desktop,

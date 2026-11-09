@@ -474,7 +474,7 @@ fn decode_region_for_kind(
 
 /// Answers `requests` from a CPU-painted premultiplied BGRA8 buffer (`CpuPainter`).
 #[cfg_attr(
-    all(not(test), any(target_os = "macos", target_os = "ios", target_os = "android")),
+    all(not(test), any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "android")),
     allow(dead_code)
 )]
 pub(crate) fn capture_cpu_buffer(

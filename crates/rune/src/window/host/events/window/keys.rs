@@ -42,9 +42,9 @@ impl Host {
     pub(super) fn on_modifiers_changed(&mut self, m: winit::event::Modifiers) {
         let Some(l) = self.win.as_mut() else { return };
         let app = &mut *self.app;
-        #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(unused_mut))]
+        #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))), allow(unused_mut))]
         let mut redraw = app.modifiers(&mut self.mods, m.state());
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if self.wayland && app.rt().dragging_files() {
             redraw |= app.rt_mut().update_drag_mods(crate::window::map_mods(self.mods));
         }
@@ -58,7 +58,7 @@ impl Host {
         let Some(l) = self.win.as_mut() else { return };
         let app = &mut *self.app;
         let (chrome, titlebar) = (self.chrome, self.titlebar);
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if self.wayland {
             crate::platform::wayland::pointer::note_window_focus(&l.window, focused);
             if crate::platform::wayland::serial::wire::has_listeners() {
@@ -79,7 +79,7 @@ impl Host {
             l.apply_cursor_core(rt, false);
         } else {
             self.ime.reset_dead_key();
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
             l.window.reset_dead_keys();
             l.apply_pointer_lock_core(rt, true);
             host_events::sync_ime(&l.window, rt, &mut self.ime, true);
@@ -94,7 +94,7 @@ impl Host {
     pub(super) fn on_keyboard_input(&mut self, event_loop: &ActiveEventLoop, event: winit::event::KeyEvent) {
         let Some(l) = self.win.as_mut() else { return };
         let app = &mut *self.app;
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if self.wayland && crate::platform::wayland::serial::wire::has_listeners() {
             crate::platform::wayland::serial::wire::drain_window(&l.window);
         }

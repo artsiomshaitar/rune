@@ -10,10 +10,10 @@
 
 pub(crate) mod policy;
 pub(crate) mod region;
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 pub(crate) mod wire;
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 pub(crate) use wire::{SurfaceBlur, shutdown};
 
 #[cfg(test)]
@@ -22,6 +22,6 @@ mod tests;
 #[cfg(test)]
 #[path = "backdrop/material_tests.rs"]
 mod material_tests;
-#[cfg(all(test, unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(test, unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 #[path = "backdrop/wire_tests.rs"]
 mod wire_tests;

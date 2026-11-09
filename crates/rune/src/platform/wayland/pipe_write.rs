@@ -212,14 +212,14 @@ pub(crate) mod unix {
 
     /// Running bounded pipe-writer worker thread paired with its cancellation token and
     /// completion signal.
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))), allow(dead_code))]
     pub(crate) struct ActiveWriter {
         cancel: Arc<WriteCancel>,
         done: DoneFlag,
         thread: Option<std::thread::JoinHandle<()>>,
     }
 
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))), allow(dead_code))]
     impl ActiveWriter {
         /// Spawns a named background writer thread writing `payload` to `fd` up to `max_bytes`
         /// within `timeout`, invoking `on_done` once `write_fd_bounded` returns.

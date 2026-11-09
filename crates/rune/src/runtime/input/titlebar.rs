@@ -76,7 +76,7 @@ pub(crate) fn drag_hit_at(hits: &[DragHit], x: f32, y: f32) -> bool {
 
 /// The window menu (Restore, Move, Size, Minimize, Maximize, Close) a custom titlebar opens
 /// where the native title bar would.
-#[cfg_attr(not(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum WindowMenu {
     /// At the pointer: a secondary click on a bare `.window_drag()` region.
@@ -113,7 +113,7 @@ pub(in crate::runtime) const DRAG_THRESHOLD: f32 = 8.0;
 /// runs inside mouse-down and handles click vs drag itself) and Windows (`WM_NCHITTEST`
 /// `HTCAPTION` handles both natively).
 pub(in crate::runtime) const DEFER_MOUSE_DRAG: bool =
-    cfg!(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")));
+    cfg!(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")));
 
 /// Whether `point` has reached or crossed [`DRAG_THRESHOLD`] on either axis from `origin`,
 /// matching Chromium's `WindowEventFilterLinux` and GTK's `gtk-dnd-drag-threshold`.
@@ -530,14 +530,14 @@ impl RuntimeCore {
     }
 
     /// The window's configured [`crate::ResizeEdges`] policy and borderless flag.
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))), allow(dead_code))]
     pub(crate) fn resize_edges_config(&self) -> (crate::ResizeEdges, bool) {
         (self.host.titlebar.resize_edges_policy, self.host.titlebar.resize_edges_borderless)
     }
 
     /// Interior resize bands drawn over the view for Wayland `DecorationMode::Server` windows;
     /// `None` omits the frame wrapper. A change re-runs the view.
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn set_server_resize_edges(&mut self, edges: Option<crate::titlebar::linux::Sides>) {
         if edges == self.host.titlebar.server_resize_edges { return; }
         self.host.titlebar.server_resize_edges = edges;
@@ -706,7 +706,7 @@ impl RuntimeCore {
     }
 
     /// Number of committed view/layout passes so far.
-    #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
     #[inline]
     pub(crate) fn commit_generation(&self) -> u64 {
         self.commit.commits

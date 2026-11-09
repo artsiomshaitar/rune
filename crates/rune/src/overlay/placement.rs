@@ -191,7 +191,7 @@ pub(super) fn monitor_logical_area(
     event_loop: &ActiveEventLoop,
     monitor: &winit::monitor::MonitorHandle,
 ) -> (f32, f32) {
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     if crate::window::is_wayland(event_loop) {
         use winit::platform::wayland::MonitorHandleExtWayland;
         use winit::raw_window_handle::HasDisplayHandle;
@@ -212,7 +212,7 @@ pub(super) fn monitor_logical_area(
         );
         return logical_area_from(size, scale);
     }
-    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
     let _ = event_loop;
     let area = monitor.size().to_logical::<f32>(monitor.scale_factor());
     (area.width, area.height)
@@ -232,7 +232,7 @@ pub(crate) fn monitor_at(event_loop: &ActiveEventLoop, target: &DisplayTarget, s
         DisplayTarget::Native(id) => monitors.iter().position(|m| crate::DisplayId::from_monitor(m.clone(), crate::window::is_wayland(event_loop)).native_id() == Some(*id)),
         _ => None,
     };
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     if *target == DisplayTarget::UnderPointer && sampled.is_none() && crate::window::is_wayland(event_loop) {
         use winit::platform::wayland::MonitorHandleExtWayland;
         use winit::raw_window_handle::HasDisplayHandle;

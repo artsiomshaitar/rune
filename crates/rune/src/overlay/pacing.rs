@@ -15,7 +15,7 @@ impl OverlayCore {
 
     #[cfg(any(
         target_os = "windows",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")),
     ))]
     fn poll_pace_active(&self) -> bool {
         self.presence.shown() && !self.frameless() && !self.waits_for_slot()
@@ -23,7 +23,7 @@ impl OverlayCore {
 
     #[cfg(any(
         target_os = "windows",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")),
     ))]
     pub(in crate::overlay) fn sync_poll_pace(&mut self, rt: &RuntimeCore, now: Instant) {
         let active = self.poll_pace_active();
@@ -65,7 +65,7 @@ impl OverlayCore {
         }
         #[cfg(any(
             target_os = "windows",
-            all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+            all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")),
         ))]
         if self.poll_pace_active()
             && let Some(live) = self.surface.live()
@@ -92,7 +92,7 @@ impl OverlayCore {
         #[cfg(target_os = "windows")]
         let deadline = deadline.into_iter().chain(self.presence.fading().then(|| crate::time::now() + crate::window::TIMER_FRAME)).min();
         // Wayland layer-shell overlays schedule held-key repeats on the overlay wake timer.
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         let deadline = deadline.into_iter().chain(self.presence.drawing().then(|| {
             match self.surface.live().map(|l| &l.backing) {
                 Some(Backing::Layer(layer)) => layer.repeat_deadline(),

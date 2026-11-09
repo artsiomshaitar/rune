@@ -159,12 +159,12 @@ impl OverlayCore {
             #[cfg(not(any(target_os = "windows", target_os = "macos")))]
             {
                 let Some(Live {
-                    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+                    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
                     wayland_present,
                     alpha, surface, backing, ..
                 }) = self.surface.take_live() else { return };
                 // The surface goes before the device that made it and the window it draws into.
-                #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+                #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
                 drop(wayland_present);
                 drop(alpha);
                 drop(surface);

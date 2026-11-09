@@ -570,7 +570,7 @@ pub(crate) fn normalize_app_id(id: Option<&str>) -> Option<String> {
 
 /// Resolves the desktop application id for a window: an explicit non-blank per-window override
 /// (`App::app_id` / `WindowSpec::app_id`) takes precedence over the process-wide `rune::set_app_id`.
-#[cfg(any(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")), test))]
+#[cfg(any(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")), test))]
 pub(crate) fn effective_app_id<'a>(
     window: Option<&'a str>,
     process: Option<&'a str>,
@@ -582,7 +582,7 @@ pub(crate) fn effective_app_id<'a>(
 }
 
 /// Applies the resolved Wayland `app_id` and X11 `WM_CLASS` to winit window creation attributes.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 pub(crate) fn apply_unix_app_id(
     mut attrs: winit::window::WindowAttributes,
     window: Option<&str>,

@@ -236,7 +236,7 @@ pub(crate) fn local_rect_for(
 /// configures: after sending `set_size` + `commit`, holds the previous frame until the compositor
 /// answers with `configure` (including when the compositor clamps or keeps the old size).
 #[cfg(not(target_arch = "wasm32"))]
-#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum WaylandResize {
     #[default]
@@ -245,7 +245,7 @@ pub(crate) enum WaylandResize {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum WaylandResizeEvent {
     RequestResize((u32, u32)),
@@ -254,7 +254,7 @@ pub(crate) enum WaylandResizeEvent {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum WaylandResizeEffect {
     CommitAndHold((u32, u32)),
@@ -262,7 +262,7 @@ pub(crate) enum WaylandResizeEffect {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
 impl WaylandResize {
     pub(crate) fn step(&mut self, event: WaylandResizeEvent) -> Effects<WaylandResizeEffect> {
         match (*self, event) {
@@ -305,13 +305,13 @@ impl WaylandResize {
 /// Outcome of handling a content-driven resize on a Wayland layer-shell overlay.
 #[cfg(not(target_arch = "wasm32"))]
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum WaylandContentResize {
     /// Not backed by a Wayland layer surface; use the synchronous GPU resize path.
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))), allow(dead_code))]
     NotLayer,
     /// The layer surface is already configured at the quantized integer size and is not
     /// awaiting a configure; present this frame without holding or reacquiring.
@@ -323,7 +323,7 @@ pub(crate) enum WaylandContentResize {
 /// Resolved outcome of applying a Wayland `zwlr_layer_surface_v1.configure(w, h)` event.
 #[cfg(not(target_arch = "wasm32"))]
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -344,7 +344,7 @@ pub(crate) struct WaylandConfiguredSize {
 /// instead of sending a no-op commit that may never elicit a `configure`.
 #[cfg(not(target_arch = "wasm32"))]
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 pub(crate) fn plan_wayland_content_resize(
@@ -395,7 +395,7 @@ pub(crate) fn apply_wayland_configure(
 /// Wayland [`SurfaceScale`] so fractional 120ths match `wp_viewport` buffers without `f32` drift.
 #[cfg(all(
     not(target_arch = "wasm32"),
-    any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))),
+    any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))),
 ))]
 pub(crate) fn apply_wayland_configure_with_scale(
     state: &mut WaylandResize,
@@ -416,7 +416,7 @@ pub(crate) fn apply_wayland_configure_with_scale(
     )
 }
 
-#[cfg(any(test, all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")))))]
+#[cfg(any(test, all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "android")))))]
 fn apply_wayland_configure_inner(
     state: &mut WaylandResize,
     configured: (u32, u32),
@@ -644,7 +644,7 @@ impl super::OverlayCore {
     pub(super) fn apply_content_resize_gpu(
         &mut self,
         app: &mut dyn super::OverlayApp,
-        #[cfg_attr(any(target_os = "ios", target_os = "android"), allow(unused_variables))]
+        #[cfg_attr(any(target_os = "ios", target_os = "tvos", target_os = "android"), allow(unused_variables))]
         event_loop: Option<&winit::event_loop::ActiveEventLoop>,
         next: (f32, f32),
     ) -> bool {
@@ -654,7 +654,7 @@ impl super::OverlayCore {
         let scale = live.scale;
         match &mut live.backing {
             super::Backing::Window(window) => {
-                #[cfg_attr(any(target_os = "ios", target_os = "android"), allow(unused_variables))]
+                #[cfg_attr(any(target_os = "ios", target_os = "tvos", target_os = "android"), allow(unused_variables))]
                 let window = window.clone();
                 #[cfg(target_os = "macos")]
                 if let Some(panel) = &self.panel {
@@ -690,7 +690,7 @@ impl super::OverlayCore {
                     }
                     if let Some(native) = &self.native { native.update_geometry(); }
                 }
-                #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+                #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
                 {
                     let _size = window.request_inner_size(winit::dpi::LogicalSize::new(next.0 as f64, next.1 as f64));
                     if let Some(el) = event_loop && self.position_owner.is_managed() {
@@ -702,7 +702,7 @@ impl super::OverlayCore {
                     }
                 }
             }
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
             super::Backing::Layer(_) => return false,
             #[cfg(x11)]
             super::Backing::Xwayland(_) => {
@@ -722,7 +722,7 @@ impl super::OverlayCore {
     /// Wayland layer-shell: sends `layer.place(...)` + `layer.commit()` at the requested size
     /// without mutating `self.at.size`, and enters `PendingConfigure` so the previous frame stays
     /// on screen until the compositor confirms via `configure`.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(super) fn wayland_request_content_resize(&mut self, next: (f32, f32)) -> WaylandContentResize {
         let Some(super::Backing::Layer(layer)) = self.surface.live().map(|l| &l.backing) else {
             return WaylandContentResize::NotLayer;

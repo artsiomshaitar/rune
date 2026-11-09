@@ -67,7 +67,7 @@ impl RuntimeCore {
 
     /// Called when the compositor cancels our owned primary-selection source so re-selecting
     /// identical text publishes it again.
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn primary_selection_lost(&mut self) {
         self.edit.primary.claimed = None;
         self.edit.primary.source = None;
@@ -158,7 +158,7 @@ impl RuntimeCore {
 
     /// The backend's `source` was asked for its text: true when it's this runtime's claim,
     /// whose host then builds it (`serve_primary`).
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn primary_text_wanted(&mut self, source: u64) -> bool {
         let ours = self.edit.primary.source == Some(source);
         if ours { self.edit.primary.wanted = true; }

@@ -18,7 +18,7 @@ pub(crate) const SYNC_TIMEOUT: Duration = Duration::from_millis(250);
 
 /// Result of a bounded Wayland teardown sync roundtrip.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+#[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))), allow(dead_code))]
 pub(crate) enum SyncOutcome {
     /// The compositor answered `wl_callback.done`; every preceding destroy request was processed.
     Answered,
@@ -31,7 +31,7 @@ pub(crate) enum SyncOutcome {
 }
 
 /// Tears down every global Wayland helper Rune installed on the shared display connection.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 pub(crate) fn shutdown_globals() {
     crate::platform::wayland::primary_selection::wire::shutdown();
     #[cfg(all(feature = "native-file-dialog", target_os = "linux"))]
@@ -43,7 +43,7 @@ pub(crate) fn shutdown_globals() {
     crate::platform::wayland::transient::shutdown();
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 mod wire {
     use std::io::ErrorKind;
     use std::os::fd::AsRawFd;
@@ -180,9 +180,9 @@ mod wire {
     }
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 pub(crate) use wire::sync_display;
-#[cfg(all(test, unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(test, unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 pub(crate) use wire::sync_connection;
 
 #[cfg(test)]

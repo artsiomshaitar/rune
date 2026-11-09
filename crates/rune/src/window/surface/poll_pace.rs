@@ -23,7 +23,7 @@
     not(any(
         test,
         target_os = "windows",
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")),
     )),
     allow(dead_code)
 )]
@@ -350,7 +350,7 @@ pub(crate) fn resolve_grid(
 #[cfg_attr(
     not(any(
         test,
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")),
     )),
     allow(dead_code)
 )]
@@ -369,7 +369,7 @@ pub(crate) fn monitor_grid(
 #[cfg_attr(
     not(any(
         test,
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")),
     )),
     allow(dead_code)
 )]
@@ -389,7 +389,7 @@ pub(crate) fn pick_refresh_mhz(
 
 /// Reads the refresh rate in millihertz of `window`'s current monitor without querying
 /// `available_monitors` unless `current_monitor` is `None`.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 pub(crate) fn window_refresh_mhz(window: &winit::window::Window) -> Option<u32> {
     match window.current_monitor() {
         Some(monitor) => monitor.refresh_rate_millihertz(),

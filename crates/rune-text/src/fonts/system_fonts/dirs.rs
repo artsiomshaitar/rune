@@ -34,7 +34,7 @@ fn walk_font_dirs() -> Vec<(String, std::path::PathBuf)> {
                     .map(|entry| entry.path()),
             );
         }
-    } else if cfg!(target_os = "ios") {
+    } else if cfg!(any(target_os = "ios", target_os = "tvos")) {
         dirs.push("/System/Library/Fonts".into());
     } else if cfg!(target_os = "android") {
         dirs.extend(["/system/fonts", "/product/fonts", "/system_ext/fonts"].map(Into::into));

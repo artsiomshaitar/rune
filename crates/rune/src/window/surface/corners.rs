@@ -20,9 +20,9 @@ impl Host {
     /// (`window/host/create.rs`), and is still opaque to Rune: its clear colour, its root fill and its
     /// device are an opaque window's, and only those corner pixels are transparent (`winit` keeps
     /// the rest of the window an opaque region).
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(unused_variables))]
+    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))), allow(unused_variables))]
     pub(in crate::window) fn client_frame(&self, window: &winit::window::Window) -> bool {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if self.wayland {
             return winit::platform::wayland::WindowExtWayland::has_client_side_frame(window);
         }
@@ -32,7 +32,7 @@ impl Host {
     /// Whether this window is decorated at all on Wayland, and so may have a client-side frame:
     /// what the surface is asked for, without asking winit which decorations the compositor
     /// settled on (`client_frame`).
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(in crate::window) fn rounds_corners(&self) -> bool {
         self.wayland && !self.options.borderless
     }
@@ -42,11 +42,11 @@ impl Host {
     /// such frame draws it, and when its surface can't composite translucent pixels: the content
     /// then paints as it always did, square to its edges.
     #[cfg_attr(
-        not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))),
+        not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))),
         allow(unused_variables)
     )]
     pub(in crate::window) fn corner_radius(&self, window: &Win) -> f32 {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if self.rounds_corners() && window.config.alpha_mode != wgpu::CompositeAlphaMode::Opaque {
             let radius = winit::platform::wayland::WindowExtWayland::content_corner_radius(&*window.window);
             return radius_in_device_pixels(radius, self.app.rt());
@@ -58,7 +58,7 @@ impl Host {
 /// Converts a Wayland client-side frame's bottom corner radius (in logical window points) to
 /// device pixels. The frame draws at the window's backing scale, unaffected by `Cx::zoom`.
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 pub(in crate::window) fn radius_in_device_pixels(radius_points: f32, rt: &crate::runtime::RuntimeCore) -> f32 {

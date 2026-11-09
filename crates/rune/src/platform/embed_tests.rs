@@ -145,6 +145,28 @@ fn layer_host_compositor_receives_instance_and_adapter() {
 }
 
 #[test]
+fn a_held_remote_arrow_wakes_the_host_for_its_repeat() {
+    use crate::remote::{Button, Input, REPEAT_DELAY};
+    // SAFETY: `CAMetalLayer` is a QuartzCore class whose `+new` returns a retained instance.
+    let layer: Retained<AnyObject> = unsafe { msg_send![AnyClass::get(c"CAMetalLayer").expect("QuartzCore"), new] };
+    let view = |_: &u32, _: &mut Cx<u32>| -> El { col().size(120.0, 80.0) };
+    let on_key = |s: &mut u32, _: &crate::KeyEvent, _: &mut crate::Tx| { *s += 1; true };
+    let spec = AppSpec { on_key: Some(on_key), ..AppSpec::new("embed-remote", (120.0, 80.0), || 0, view) };
+    // SAFETY: `layer` is a valid retained `CAMetalLayer` owned by this test and outlives `host`.
+    let host = unsafe {
+        LayerHost::from_core_animation_layer(Retained::as_ptr(&layer) as *mut std::ffi::c_void, &spec, 0, (120.0, 80.0), 2.0, true, Arc::new(|| {}))
+    };
+    let Ok(mut host) = host else { return };
+    host.remote(Input::Press(Button::Down));
+    let out = host.frame();
+    assert_eq!(host.runtime().state, 1, "the press reached on_key");
+    let wake = out.wake_after_secs.expect("a wake for the repeat");
+    assert!(wake > 0.0 && wake <= REPEAT_DELAY, "{wake}");
+    host.remote(Input::Release(Button::Down));
+    assert_eq!(host.frame().wake_after_secs, None, "released: nothing to wake for");
+}
+
+#[test]
 fn layer_host_configured_and_detach_reattach_preserve_state_and_blend_mode() {
     // SAFETY: `CAMetalLayer` is a QuartzCore class whose `+new` returns a retained instance.
     let layer1: Retained<AnyObject> = unsafe { msg_send![AnyClass::get(c"CAMetalLayer").expect("QuartzCore"), new] };

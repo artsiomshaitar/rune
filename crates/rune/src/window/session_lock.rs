@@ -9,7 +9,7 @@ use super::WakeEvent;
 use crate::platform::session_lock_machine::{self, Effect, Event, State};
 use crate::session_lock::{HandleState, HubCommand, OnSessionLockEvent, SessionLockEvent, hub};
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 use crate::platform::session_lock::{SessionLockWire, UNLOCK_SYNC_EXIT_TIMEOUT, WireOutcome};
 
 /// Owned by [`super::Windows`]; processes session-lock requests on the UI thread.
@@ -19,11 +19,11 @@ pub(super) struct SessionLockController {
     active: Option<(OnSessionLockEvent, Arc<HandleState>)>,
     /// Cross-platform fallback state machine used when no Wayland wire driver is attached.
     #[cfg_attr(
-        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")),
+        all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")),
         allow(dead_code)
     )]
     fallback_state: State,
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     wire: Option<SessionLockWire>,
 }
 
@@ -35,7 +35,7 @@ impl SessionLockController {
         hub().connect(Arc::new(move || {
             wake_proxy.send_event(WakeEvent::SessionLock).ok();
         }));
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         {
             use winit::raw_window_handle::{HasDisplayHandle, RawDisplayHandle};
             if let Ok(display) = event_loop.display_handle()
@@ -49,7 +49,7 @@ impl SessionLockController {
             let supported = self.wire.as_ref().is_some_and(SessionLockWire::is_supported);
             hub().set_supported(supported);
         }
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
         {
             let _ = event_loop;
             hub().set_supported(false);
@@ -64,7 +64,7 @@ impl SessionLockController {
 
     /// Dispatches Wayland events and processes `commands` in order.
     pub(super) fn poll_commands(&mut self, commands: impl IntoIterator<Item = HubCommand>) {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if let Some(wire) = self.wire.as_mut() {
             let outcomes = wire.dispatch();
             self.deliver_wire_outcomes(outcomes, None);
@@ -77,7 +77,7 @@ impl SessionLockController {
     fn handle_command(&mut self, command: HubCommand) {
         match command {
             HubCommand::Lock { on_event, handle } => {
-                #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+                #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
                 if let Some(wire) = self.wire.as_mut() {
                     let mut on_event = on_event;
                     let had_active = self.active.is_some();
@@ -114,7 +114,7 @@ impl SessionLockController {
                     // Stale `SessionLockHandle` from a previous lock cycle: ignore.
                     return;
                 }
-                #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+                #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
                 if let Some(wire) = self.wire.as_mut() {
                     let outcomes = wire.request_unlock();
                     self.deliver_wire_outcomes(outcomes, None);
@@ -142,7 +142,7 @@ impl SessionLockController {
         }
     }
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     fn deliver_wire_outcomes(
         &mut self,
         outcomes: Vec<WireOutcome>,
@@ -186,11 +186,11 @@ impl SessionLockController {
 
     /// Whether winit should wake on Wayland display reads for this session lock.
     pub(super) fn needs_wayland_wake(&self) -> bool {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         {
             self.wire.as_ref().is_some_and(SessionLockWire::needs_wayland_wake)
         }
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
         {
             false
         }
@@ -198,11 +198,11 @@ impl SessionLockController {
 
     /// Syscall-free check for already-buffered Wayland events on the session-lock queue.
     pub(super) fn has_pending_wayland_events(&self) -> bool {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         {
             self.wire.as_ref().is_some_and(SessionLockWire::has_pending_events)
         }
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
         {
             false
         }
@@ -218,7 +218,7 @@ impl SessionLockController {
                 self.handle_command(command);
             }
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if let Some(wire) = self.wire.as_mut()
             && wire.is_unlocking()
         {
@@ -232,7 +232,7 @@ impl SessionLockController {
     /// `wl_display` is still open so neither proxy drop can run after `run_app` disconnects it.
     /// Fail-closed: dropping while locked sends neither `unlock_and_destroy` nor `destroy`.
     pub(super) fn release_wayland(&mut self) {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         {
             self.wire = None;
         }

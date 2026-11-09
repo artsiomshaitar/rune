@@ -11,7 +11,7 @@ use super::Host;
 use crate::time::Instant;
 #[cfg(not(target_os = "macos"))]
 use crate::window::chrome;
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 use crate::window::chrome::float_on_open;
 use crate::window::chrome::sync_chrome_core;
 use crate::window::is_wayland;
@@ -150,7 +150,7 @@ impl Host {
             return;
         }
         let reveal = w.first_frame.complete();
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if !w.first_frame.notified() {
             for effect in float_on_open::step(&mut w.native.float_on_open, float_on_open::Event::FirstFrameDrawn) {
                 match effect {
@@ -196,7 +196,7 @@ impl Host {
         } else {
             self.hooks.run_ready(&self.native_handle);
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         {
             self.wayland_drop_ready();
             self.wayland_backdrop_ready();
@@ -211,7 +211,7 @@ impl Host {
     /// transparent windows opened with `WindowBackdrop::None`, populating
     /// `Cx::window_backdrop_supported(WindowBackdrop::Blur)` without adding a startup round-trip
     /// or creating any per-surface blur object.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     fn wayland_backdrop_ready(&mut self) {
         if !self.wayland || !self.options.transparent {
             return;
@@ -240,7 +240,7 @@ impl Host {
     /// `Cx::window_backdrop_supported(WindowBackdrop::Blur)` and `wayland_blur_materials` take
     /// effect on Frame 1 before encoding/presenting. Returns `true` when the runtime became
     /// stale and must rebuild before encoding.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(in crate::window) fn prepare_wayland_material_blur(&mut self) -> bool {
         if !self.wayland
             || !self.options.transparent
@@ -275,7 +275,7 @@ impl Host {
 
     /// Wayland: dispatches queued runtime capability events on the shared display controller and
     /// re-syncs this window if `Capability::Blur` was revoked or re-granted.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(in crate::window) fn poll_wayland_backdrop(&mut self) {
         if !self.wayland {
             return;
@@ -292,7 +292,7 @@ impl Host {
 
     /// Wayland: lazily binds `zwp_primary_selection_device_manager_v1` on winit's `wl_display`
     /// once after frame 1 (zero work before frame 1).
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     fn wayland_primary_selection_ready(&mut self) {
         if !self.wayland { return; }
         if let Some(w) = &self.win {
@@ -304,7 +304,7 @@ impl Host {
     /// Wayland without data-control (GNOME): holds the display's `wl_data_device` for the clipboard
     /// (`clipboard::wayland`) from `announce_created`, before the first frame and focus, which
     /// brings the selection. An `x11` build with `DISPLAY` keeps X11's clipboard.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(in crate::window) fn hold_wayland_clipboard(&mut self) {
         if !self.wayland || (cfg!(x11) && std::env::var_os("DISPLAY").is_some()) { return; }
         let Some(w) = self.win.as_mut().filter(|w| w.native.clipboard_hold.is_none()) else { return };
@@ -318,7 +318,7 @@ impl Host {
     /// Wayland: attaches the shared unwatched per-seat input serial listener after frame 1 so
     /// in-app `open()` / `focus()` can request an `xdg_activation_v1` token with the triggering
     /// input serial and requesting `wl_surface`, even when primary selection or drag-out is absent.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     fn wayland_serial_ready(&mut self) {
         if !self.wayland { return; }
         if let Some(w) = self.win.as_mut() {
@@ -332,7 +332,7 @@ impl Host {
     }
 
     /// Wayland: marks the window ready for lazy `wl_data_device` binding and syncs drop targets.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     fn wayland_drop_ready(&mut self) {
         if !self.wayland { return; }
         self.step_wayland_drop_binding(crate::platform::wayland::drop::binding::Event::WindowReady);
@@ -342,7 +342,7 @@ impl Host {
     /// Wayland: lazily binds or schedules teardown of `wl_data_device` (and the unwatched
     /// press/touch serial listener for `drag_out`) when `(commit_generation, active_modal)` or
     /// active-drag state changes. Zero work before frame 1 or on steady/animation frames.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(in crate::window) fn sync_wayland_drop(&mut self) {
         if !self.wayland { return; }
         let key = {
@@ -383,19 +383,19 @@ impl Host {
         }
     }
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(in crate::window) fn wayland_drop_closed(&mut self) {
         if !self.wayland { return; }
         self.step_wayland_drop_binding(crate::platform::wayland::drop::binding::Event::WindowClosed);
     }
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(in crate::window) fn wayland_drop_display_lost(&mut self) {
         if !self.wayland { return; }
         self.step_wayland_drop_binding(crate::platform::wayland::drop::binding::Event::DisplayLost);
     }
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(in crate::window) fn step_wayland_drop_binding(
         &mut self,
         event: crate::platform::wayland::drop::binding::Event,
@@ -517,7 +517,7 @@ impl Host {
             (resized, (w.config.width, w.config.height))
         });
         if redraw && self.life.shown() && (changed || origin_moved) { w.request_redraw(); }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if self.wayland && self.options.transparent {
             self.sync_window_backdrop(false);
         }

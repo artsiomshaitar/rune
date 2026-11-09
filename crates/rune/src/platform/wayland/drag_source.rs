@@ -7,12 +7,12 @@
 pub(crate) mod icon;
 pub(crate) mod machine;
 pub(crate) mod mime;
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 pub(crate) mod wire;
 
 /// Invokes a drag-end callback, catching any panic so an unwinding app callback never aborts or
 /// corrupts the Wayland protocol event loop.
-#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
 pub(crate) fn report_done(
     done: Box<dyn FnOnce(crate::drag_out::DragOutcome)>,
     outcome: crate::drag_out::DragOutcome,

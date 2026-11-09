@@ -282,7 +282,7 @@ impl FrameHost for WindowFrame<'_> {
         let Some(l) = self.host.win.as_mut() else { return };
         sync_platform_core(l, self.host.app.rt_mut(), &mut self.host.secure_input, &mut self.host.ime, self.host.ime_waits, &self.host.clipboard, menu_scheme);
         crate::haptics::flush_live(self.host.app.rt_mut(), !self.state.hidden);
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         self.host.sync_wayland_drop();
         let Some(l) = self.host.win.as_mut() else { return };
         #[cfg(target_os = "macos")]
@@ -421,7 +421,7 @@ impl FrameHost for WindowFrame<'_> {
     }
 
     fn post_step_check(&mut self, info: &mut StepInfo) -> PostStepCheck {
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
         let _ = info;
         // frame-profile, `RUNE_MISS_LOOP_FRAMES=<n>`: every nth loop-only frame ends here as if its
         // drawable never came, after the step: what the next frame redraws (with
@@ -478,7 +478,7 @@ impl FrameHost for WindowFrame<'_> {
                 }
             }
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if self.host.prepare_wayland_material_blur() {
             self.state.ran_loop_step = false;
             self.state.looped = None;
@@ -574,7 +574,7 @@ impl FrameHost for WindowFrame<'_> {
         self.state.report_started = Some(report_started);
         self.state.profile.mark_built();
         sync_platform_core(l, self.host.app.rt_mut(), &mut self.host.secure_input, &mut self.host.ime, self.host.ime_waits, &self.host.clipboard, menu_scheme);
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         self.host.sync_wayland_drop();
     }
 
@@ -649,20 +649,20 @@ impl FrameHost for WindowFrame<'_> {
         let frame_seq = self.host.frame_reports.drawn_with_present(self.state.encoded, self.state.present_returned, info.presents_at, report_started, info.update_ms, self.state.urgent_admitted);
         self.host.app.inspect_frame();
         let drawable = self.state.drawable;
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if !self.state.hidden && self.host.wayland && let Some(seq) = drawable {
             self.host.rearm_window_wayland_presentation(seq);
         }
         let after_ids = if self.state.hidden { Vec::new() } else { self.host.app.rt_mut().take_after_presented() };
         if !after_ids.is_empty() {
             let wait = {
-                #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+                #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
                 { drawable.filter(|_| self.host.wayland).map_or(crate::frame::after_presented::WaitKind::NextTurn { ready: false }, crate::frame::after_presented::WaitKind::WaylandPresentation) }
                 #[cfg(target_os = "macos")]
                 { drawable.filter(|_| self.host.win.as_ref().is_some_and(|l| l.native.present.is_some())).map_or(crate::frame::after_presented::WaitKind::NextTurn { ready: false }, crate::frame::after_presented::WaitKind::Drawable) }
                 #[cfg(target_os = "windows")]
                 { drawable.map_or(crate::frame::after_presented::WaitKind::NextTurn { ready: false }, crate::frame::after_presented::WaitKind::Drawable) }
-                #[cfg(not(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android")))))]
+                #[cfg(not(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))))]
                 { crate::frame::after_presented::WaitKind::NextTurn { ready: false } }
             };
             self.host.record_window_presented(after_ids, Some(wait));
@@ -678,9 +678,9 @@ impl FrameHost for WindowFrame<'_> {
             }
             #[cfg(target_os = "windows")]
             self.host.frame_presented.push_pending(drawable_seq, frame_seq);
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
             self.host.frame_presented.push_pending(drawable_seq, frame_seq);
-            #[cfg(not(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android")))))]
+            #[cfg(not(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))))]
             let _ = (frame_seq, drawable_seq);
         }
         #[cfg(target_os = "macos")]
@@ -691,7 +691,7 @@ impl FrameHost for WindowFrame<'_> {
         if self.host.frame_presented.has_pending() || self.host.after_presented.has_pending_drawable() {
             self.host.poll_dxgi_present();
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if self.host.frame_presented.has_pending() || self.host.after_presented.has_in_flight_wayland_presentation() {
             self.host.poll_wayland_present();
         }

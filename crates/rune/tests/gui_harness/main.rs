@@ -15,9 +15,9 @@ mod accessibility_windows;
 mod overlay_gpu_lifecycle;
 mod overlay_soak;
 mod secondary_window;
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 mod wayland_display_queue;
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 mod wayland_window_geometry;
 
 #[cfg(target_os = "windows")]
@@ -79,14 +79,14 @@ fn main() {
             skip_message: "accessibility_windows: skipped (set RUNE_GUI_TESTS=1 in a desktop session)",
             run: accessibility_windows::main,
         },
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         Suite {
             name: "wayland_display_queue",
             gui_only: true,
             skip_message: "wayland_display_queue: skipped (set RUNE_GUI_TESTS=1 with WAYLAND_DISPLAY)",
             run: wayland_display_queue::main,
         },
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         Suite {
             name: "wayland_window_geometry",
             gui_only: true,

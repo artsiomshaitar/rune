@@ -114,14 +114,14 @@ fn window_hit_regions_maps_through_zoom_and_preserves_view_hit_regions() {
         "click point must fall inside zoomed window-point input region",
     );
     drop(z125);
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     {
         use crate::platform::layer_shell::Input;
         for ev in [Input::Move(click_win.0, click_win.1), Input::Button(true), Input::Button(false)] {
             overlay.surface_input(ev);
         }
     }
-    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
     {
         let (vx, vy) = (click_win.0 / 1.25, click_win.1 / 1.25);
         overlay.rt.pointer_move(vx, vy);
@@ -217,7 +217,7 @@ fn window_hit_regions_stays_in_logical_window_points_on_hidpi_outputs() {
     );
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 #[test]
 fn zoomed_window_hit_regions_round_outward_for_wayland_and_x11_surfaces() {
     let overlay = make_overlay(1.25, true, 1.0);

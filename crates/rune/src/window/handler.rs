@@ -227,7 +227,7 @@ impl ApplicationHandler<WakeEvent> for Windows {
                     return;
                 }
             };
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
             if matches!(event, WakeEvent::App(_)) {
                 crate::platform::wayland::primary_selection::wire::drain_completed_reads(false);
             }
@@ -390,7 +390,7 @@ impl ApplicationHandler<WakeEvent> for Windows {
             if !event_loop.exiting() && this.hosts.iter().flatten().any(|host| host.has_pending_focus_window()) {
                 this.cleanup(event_loop);
             }
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
             let (primary_watch, primary_pending, clipboard_watch, clipboard_pending) =
                 if wayland && !event_loop.exiting() {
                     let pw = crate::platform::wayland::primary_selection::wire::needs_wake_on_read();
@@ -401,7 +401,7 @@ impl ApplicationHandler<WakeEvent> for Windows {
                 } else {
                     (false, false, false, false)
                 };
-            #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+            #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
             let (primary_watch, primary_pending, clipboard_watch, clipboard_pending) = (false, false, false, false);
             let has_display_watch = wayland
                 && !event_loop.exiting()
@@ -446,15 +446,15 @@ impl ApplicationHandler<WakeEvent> for Windows {
         crate::marks::mark("loop.exiting");
         #[cfg(not(target_arch = "wasm32"))]
         crate::render::cancel_prewarm();
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if self.display_error.is_none()
             && let Ok(display) = winit::raw_window_handle::HasDisplayHandle::display_handle(event_loop)
         {
             self.display_error = crate::platform::layer_shell::display_error(display.as_raw());
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         let has_display_error = self.display_error.is_some();
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if has_display_error
             && let Ok(display) = winit::raw_window_handle::HasDisplayHandle::display_handle(event_loop)
             && let winit::raw_window_handle::RawDisplayHandle::Wayland(wl) = display.as_raw()
@@ -464,7 +464,7 @@ impl ApplicationHandler<WakeEvent> for Windows {
             crate::platform::wayland::drop::mark_display_dead(ptr);
             crate::platform::wayland::serial::wire::mark_display_dead(ptr);
         }
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
         let has_display_error = false;
         #[cfg(not(target_arch = "wasm32"))]
         let fast_hook = crate::quit::fast_exit_hook();

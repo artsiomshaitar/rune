@@ -326,11 +326,11 @@ impl Tx {
     /// second. No-op for `Duration::ZERO`, during active animations or normal batched draws, and
     /// on web (`wasm32`), iOS, and headless hosts.
     pub fn hold_frame(&mut self, max: std::time::Duration) {
-        #[cfg(any(target_arch = "wasm32", target_os = "ios"))]
+        #[cfg(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos"))]
         {
             let _ = max;
         }
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos")))]
         if !max.is_zero() {
             let cold = self.cold_mut();
             cold.hold_frame = crate::window::frame_hold::merge_hold_duration(cold.hold_frame, max);

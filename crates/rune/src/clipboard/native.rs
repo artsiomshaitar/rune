@@ -19,7 +19,7 @@ impl Client {
         }
         if let Some(mut copy) = rt.copy_request.take() {
             if try_write_wayland_focused(&copy) {
-                #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+                #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "android"))))]
                 if let Some(slot) = WORKER.get() {
                     slot.note_external_write();
                 }
@@ -73,7 +73,7 @@ const DIRECT_TIMEOUT: Duration = Duration::from_secs(5);
 /// Attempts to write `copy` directly through winit's Wayland `wl_data_device` when focused,
 /// avoiding spawning the clipboard worker or opening a second data-control connection.
 fn try_write_wayland_focused(copy: &ClipboardWrite) -> bool {
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "android"))))]
     {
         if copy.is_secret() || copy.has_pending_image() || copy.has_own_pills() {
             return false;
@@ -84,7 +84,7 @@ fn try_write_wayland_focused(copy: &ClipboardWrite) -> bool {
         };
         crate::platform::wayland::drop::try_write_focused(&offer, false)
     }
-    #[cfg(not(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")))))]
+    #[cfg(not(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "android")))))]
     {
         let _ = copy;
         false
@@ -95,7 +95,7 @@ fn try_write_wayland_focused(copy: &ClipboardWrite) -> bool {
 /// or owns the clipboard (`clipboard::wayland`), the UI thread answers the worker, so a call made
 /// on it pumps the device while it waits instead of waiting out the timeout.
 fn direct_wait<T>(rx: &mpsc::Receiver<T>) -> Result<T, mpsc::RecvTimeoutError> {
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "android"))))]
     if crate::platform::wayland::drop::has_clipboard() || crate::platform::wayland::drop::owns_clipboard() {
         let until = crate::time::now() + DIRECT_TIMEOUT;
         loop {
@@ -117,7 +117,7 @@ pub fn clipboard_write_formats(offer: ClipboardOffer) -> Result<(), CopyError> {
         offer.fire_lost();
         return Err(CopyError::Failed("clipboard offer is empty".into()));
     }
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "android"))))]
     if crate::platform::wayland::drop::try_write_focused(&offer, false) {
         if let Some(slot) = WORKER.get() {
             slot.note_external_write();
@@ -201,17 +201,17 @@ pub fn clipboard_read_primary_format(mime: &str) -> Option<Vec<u8>> {
     }
 }
 
-#[cfg(any(test, all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")))))]
+#[cfg(any(test, all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "android")))))]
 pub(super) use super::worker::SelectionOwnership;
 #[cfg(test)]
 pub(super) use super::worker::Worker;
 pub(super) use super::worker::WorkerSlot;
 
 static WORKER: OnceLock<WorkerSlot> = OnceLock::new();
-#[cfg(all(test, any(target_os = "macos", target_os = "windows", all(unix, not(any(target_os = "ios", target_os = "android"))))))]
+#[cfg(all(test, any(target_os = "macos", target_os = "windows", all(unix, not(any(target_os = "ios", target_os = "tvos", target_os = "android"))))))]
 pub(super) fn worker_started() -> bool { WORKER.get().is_some_and(WorkerSlot::is_running) }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "android"))))]
 enum LinuxBoard {
     Wayland(super::wayland::DataControlBoard),
     #[cfg(x11)]
@@ -220,7 +220,7 @@ enum LinuxBoard {
     Arboard(arboard::Clipboard),
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "android"))))]
 impl LinuxBoard {
     fn open() -> Option<Self> {
         if let Some(wl) = super::wayland::DataControlBoard::open() {
@@ -239,7 +239,7 @@ impl LinuxBoard {
     }
 }
 
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "android"))))]
 impl Backend for LinuxBoard {
     fn write(&mut self, copy: &ClipboardWrite) -> Result<(), String> {
         match self {
@@ -370,12 +370,14 @@ impl Backend for LinuxBoard {
 }
 
 fn build_global_slot() -> WorkerSlot {
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "android"))))]
     { WorkerSlot::with_open(LinuxBoard::open, true) }
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     { WorkerSlot::with_open(|| arboard::Clipboard::new().ok(), true) }
     #[cfg(target_os = "ios")]
     { WorkerSlot::with_open(ios::open, true) }
+    #[cfg(target_os = "tvos")]
+    { WorkerSlot::with_open(|| None::<Board>, true) }
     #[cfg(target_os = "android")]
     { WorkerSlot::with_open(android::open, true) }
 }
@@ -409,7 +411,7 @@ pub(super) fn shutdown() {
     super::primary::shutdown();
 }
 
-#[cfg(not(any(target_os = "ios", target_os = "android", wayland_only)))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android", wayland_only)))]
 impl Backend for arboard::Clipboard {
     fn write(&mut self, copy: &ClipboardWrite) -> Result<(), String> { write(self, copy) }
     fn write_offer(&mut self, offer: &ClipboardOffer, secret: bool) -> Result<(), String> {
@@ -445,10 +447,10 @@ impl Backend for arboard::Clipboard {
         let html = super::windows::win32::read_html().or_else(|| self.get().html().ok()).filter(|h| !h.is_empty() && h.len() <= html::MAX_RICH_BYTES);
         #[cfg(not(target_os = "windows"))]
         let html = self.get().html().ok().filter(|h| !h.is_empty() && h.len() <= html::MAX_RICH_BYTES);
-        #[cfg(any(target_os = "windows", all(unix, not(any(target_os = "ios", target_os = "android")))))]
+        #[cfg(any(target_os = "windows", all(unix, not(any(target_os = "ios", target_os = "tvos", target_os = "android")))))]
         let image = all.then(|| self.get_image().ok()).flatten()
             .and_then(|i| u32::try_from(i.width).ok().zip(u32::try_from(i.height).ok()).and_then(|(w, h)| ClipboardImage::from_rgba(w, h, &i.bytes)));
-        #[cfg(not(any(target_os = "windows", all(unix, not(any(target_os = "ios", target_os = "android"))))))]
+        #[cfg(not(any(target_os = "windows", all(unix, not(any(target_os = "ios", target_os = "tvos", target_os = "android"))))))]
         let image: Option<ClipboardImage> = None;
         let files = if all { self.get().file_list().unwrap_or_default() } else { Vec::new() };
         if text.is_none() && html.is_none() && image.is_none() && files.is_empty() { return None; }
@@ -491,7 +493,7 @@ impl Backend for arboard::Clipboard {
     fn clear(&mut self) -> Result<(), String> { arboard::Clipboard::clear(self).map_err(|e| e.to_string()) }
 }
 
-#[cfg(not(any(target_os = "ios", target_os = "android", wayland_only)))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android", wayland_only)))]
 fn write(cb: &mut arboard::Clipboard, copy: &ClipboardWrite) -> Result<(), String> {
     let content = &copy.content;
     if copy.clear_after.is_none() && content.is_rich() {
@@ -583,7 +585,7 @@ fn extract_image_rgba<'a>(
     Ok((rgba.width(), rgba.height(), std::borrow::Cow::Owned(rgba.into_raw())))
 }
 
-#[cfg(not(any(target_os = "ios", target_os = "android", wayland_only)))]
+#[cfg(not(any(target_os = "ios", target_os = "tvos", target_os = "android", wayland_only)))]
 fn write_text(cb: &mut arboard::Clipboard, copy: &ClipboardWrite) -> Result<(), arboard::Error> {
     let text = copy.content.text();
     if copy.clear_after.is_none() { return cb.set_text(text); }
@@ -591,7 +593,7 @@ fn write_text(cb: &mut arboard::Clipboard, copy: &ClipboardWrite) -> Result<(), 
     { use arboard::SetExtApple; return cb.set().exclude_from_history().text(text); }
     #[cfg(target_os = "windows")]
     { use arboard::SetExtWindows; return cb.set().exclude_from_monitoring().text(text); }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     { use arboard::SetExtLinux; return cb.set().exclude_from_history().text(text); }
     #[allow(unreachable_code)]
     cb.set_text(text)

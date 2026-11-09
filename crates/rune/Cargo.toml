@@ -201,7 +201,7 @@ features = ["image-data"]
 
 # Linux and the BSDs: arboard (X11 and Wayland) with the `x11` feature; without it the clipboard
 # goes through wl-clipboard-rs, which arboard uses for Wayland anyway.
-[target.'cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))'.dependencies]
+[target.'cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "android"))))'.dependencies]
 arboard = { version = "3.6", default-features = false, features = ["wayland-data-control", "image-data"], optional = true }
 wl-clipboard-rs = "0.9"
 
@@ -226,6 +226,12 @@ objc2-metal = { workspace = true, features = ["std", "MTLDrawable", "block2", "o
 # nor `naga/msl-out`.
 wgpu = { workspace = true, features = ["metal"] }
 
+# The tvOS shell (`rune::tvos`): a UIKit scene, its view controller, a `CAMetalLayer` and the
+# display link that drives it.
+[target.'cfg(target_os = "tvos")'.dependencies]
+objc2-ui-kit = { version = "0.3", default-features = false, features = ["std", "objc2-core-foundation", "objc2-quartz-core", "UIApplication", "UIEvent", "UIPress", "UIPressesEvent", "UIResponder", "UIScene", "UISceneDefinitions", "UISceneOptions", "UIScreen", "UITouch", "UIView", "UIViewController", "UIWindow", "UIWindowScene"] }
+objc2-quartz-core = { version = "0.3.2", default-features = false, features = ["std", "bitflags", "CALayer", "CAMetalLayer", "CADisplayLink", "CATransaction", "objc2-core-foundation"] }
+
 [target.'cfg(target_os = "ios")'.dependencies]
 objc2-foundation = { workspace = true, features = ["std", "NSArray", "NSData", "NSDictionary", "NSEnumerator", "NSError", "NSObject", "NSRange", "NSString", "NSURL", "NSValue"] }
 
@@ -240,7 +246,7 @@ objc2-core-video = { workspace = true, features = ["std", "CVBase", "CVDisplayLi
 objc2-core-graphics = { workspace = true, features = ["std", "CGColorSpace", "CGDataProvider", "CGImage"] }
 objc2-metal = { workspace = true, features = ["MTLDevice"] }
 
-[target.'cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))'.dependencies]
+[target.'cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))'.dependencies]
 raw-window-handle = "0.6"
 wayland-backend = { version = "0.3", features = ["client_system"] }
 wayland-client = "0.31"

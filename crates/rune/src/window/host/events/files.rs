@@ -11,7 +11,7 @@ impl Host {
         #[cfg(x11)]
         crate::platform::x11::drag_source::pump();
         if self.poll_gpu_loss() { self.files = FileDrop::default(); return; }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if self.wayland
             && (crate::app_drag::is_globally_active()
                 || self.win.as_ref().is_some_and(|l| l.native.drop_target.is_some()))
@@ -22,7 +22,7 @@ impl Host {
         let native = self.win.as_ref().map(|l| crate::platform::macos::drop::take(&l.window)).unwrap_or_default();
         #[cfg(target_os = "windows")]
         let native = self.win.as_ref().map(|l| crate::platform::win32::drop_target::take(&l.window)).unwrap_or_default();
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         let (native, app_drag_steps, wayland_drop_lost) = match self.win.as_ref().filter(|l| l.native.drop_target.is_some() || l.native.clipboard_hold.is_some()) {
             Some(l) => {
                 let (steps, lost) = crate::platform::wayland::drop::take(&l.window);
@@ -35,15 +35,15 @@ impl Host {
             }
             None => (Vec::new(), Vec::new(), false),
         };
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if wayland_drop_lost {
             self.wayland_drop_display_lost();
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         let app_drag_queued = self.flush_wayland_app_drag(app_drag_steps);
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
         let app_drag_queued = false;
-        #[cfg(not(any(target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "android")))))]
+        #[cfg(not(any(target_os = "windows", all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))))]
         let native: Vec<FileStep> = Vec::new();
         let Some(l) = self.win.as_ref().filter(|_| self.life.shown()) else {
             self.files = FileDrop::default();
@@ -54,7 +54,7 @@ impl Host {
         let zoom = rt.zoom();
         // Native drop targets (AppKit, Win32 OLE, Wayland) report each step in window points;
         // winit's fallback events omit the position, so the host samples the pointer for them.
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         let native = {
             let live_mods = crate::window::map_mods(self.mods);
             let mut steps = native;
@@ -100,7 +100,7 @@ impl Host {
             if queued { crate::input::time::record_last(now); }
         }
         let queued = queued || app_drag_queued;
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if !queued && self.wayland && rt.has_app_drag_pending() {
             l.request_redraw();
             return;
@@ -114,7 +114,7 @@ impl Host {
             if let Some(l) = &self.win { l.request_redraw(); }
         } else {
             self.covered_frame();
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
             if self.wayland && crate::app_drag::has_pending_ends() {
                 self.native_handle.send(|_| crate::window::WakeEvent::FileDrop);
             }
@@ -122,7 +122,7 @@ impl Host {
         }
     }
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     fn flush_wayland_app_drag(
         &mut self,
         steps: Vec<crate::platform::wayland::drop::AppDragStep>,

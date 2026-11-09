@@ -51,7 +51,7 @@ mod native;
 mod worker;
 #[cfg(target_os = "linux")]
 mod primary;
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "android"))))]
 mod wayland;
 #[cfg(target_arch = "wasm32")]
 mod web;
@@ -65,11 +65,11 @@ pub use content::{ClipboardContent, ClipboardImage, CopyError, CopyImageError, M
 pub(crate) use content::{ReadForms, valid_image_size};
 pub use html::sanitize_html;
 pub use memory::{MemoryClipboard, memory};
-#[cfg(test)]
+#[cfg(any(test, target_os = "tvos"))]
 use memory::Board;
 pub use offer::{ClipboardOffer, MAX_FORMAT_BYTES, is_valid_mime};
 pub(crate) use offer::is_plain_text_mime;
-#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "android"))))]
 pub(crate) use offer::{MIME_PASSWORD_HINT, match_mime, normalize_offered_types};
 #[cfg(not(target_arch = "wasm32"))]
 pub use native::{
@@ -165,9 +165,9 @@ impl ClipboardWrite {
     pub(crate) fn pixels(pixels: crate::Pixels) -> Self {
         Self { image: Some(PendingImage::Pixels(pixels)), ..Self::new(ClipboardContent::default()) }
     }
-    #[cfg(any(target_arch = "wasm32", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")))))]
+    #[cfg(any(target_arch = "wasm32", all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "android")))))]
     fn has_pending_image(&self) -> bool { self.image.is_some() }
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "android"))))]
     fn has_own_pills(&self) -> bool {
         self.content.html().is_some_and(|h| h.contains("<span data-pill="))
     }
@@ -332,7 +332,7 @@ enum Request {
     #[cfg(not(target_arch = "wasm32"))]
     Wake,
     /// A focused Wayland write ran directly on winit's connection; drop any worker hold/lost notice.
-    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+    #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "android"))))]
     SupersedeWrite,
     Write(ClipboardWrite, Option<Notify>),
     #[cfg(not(target_arch = "wasm32"))]
@@ -534,7 +534,7 @@ pub(crate) fn shutdown() {
     native::shutdown();
 }
 
-#[cfg(all(test, unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+#[cfg(all(test, unix, not(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "android"))))]
 pub(crate) fn native_worker_started() -> bool {
     native::worker_started()
 }
@@ -685,7 +685,7 @@ impl Core {
             Request::Shutdown => self.fire_active_lost(),
             #[cfg(not(target_arch = "wasm32"))]
             Request::Wake => {},
-            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))]
+            #[cfg(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "android"))))]
             Request::SupersedeWrite => {
                 self.fire_active_lost();
                 self.apply(cb, HoldEvent::Lost);

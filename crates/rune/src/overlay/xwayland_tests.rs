@@ -148,7 +148,7 @@ fn xwayland_viewport_and_pointer_bounds_cover_full_window_at_gnome_125_scaling()
     );
 
     // Pointer events near the right and bottom edges (past 960x600) are accepted and hit the canvas.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     {
         use crate::platform::layer_shell::Input;
         for ev in [Input::Move(1500.0, 940.0), Input::Button(true), Input::Button(false)] {

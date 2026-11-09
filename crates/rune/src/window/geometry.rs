@@ -259,7 +259,7 @@ impl Host {
         }
         // After `on_window`, which may resize it, and before its first focus and frame.
         self.creation_geometry();
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         self.hold_wayland_clipboard();
         self.placement_watch.mark_dirty();
         true

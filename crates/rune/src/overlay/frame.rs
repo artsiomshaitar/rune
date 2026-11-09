@@ -463,11 +463,11 @@ pub(super) fn present_submitted(
     #[cfg(not(target_os = "macos"))]
     {
         let _ = (prewarm, window_backdrop);
-        #[cfg(not(any(all(target_os = "windows", feature = "windows-system-material"), all(unix, not(target_os = "ios"), not(target_os = "android")))))]
+        #[cfg(not(any(all(target_os = "windows", feature = "windows-system-material"), all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))))]
         let _ = rt;
-        #[cfg(all(unix, not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         let mut after_presented_wait = None;
-        #[cfg(all(unix, not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if !gpu.is_lost() {
             if let Some(blur) = live.wayland_backdrop.as_mut() {
                 blur.sync_frame_materials(
@@ -549,11 +549,11 @@ pub(super) fn present_submitted(
         if gpu.is_lost() && let Some(planner) = live.present_damage.as_mut() {
             planner.reset();
         }
-        #[cfg(all(unix, not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if gpu.is_lost() {
             after_presented_wait = None;
         }
-        #[cfg(not(all(unix, not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
         let after_presented_wait = (want_present_feedback && !gpu.is_lost())
             .then_some(crate::frame::after_presented::WaitKind::NextTurn { ready: false });
         #[cfg(not(all(target_os = "windows", feature = "windows-system-material")))]

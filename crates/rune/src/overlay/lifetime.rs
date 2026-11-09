@@ -19,7 +19,7 @@ pub(super) enum PrepareOutcome {
 }
 
 /// Resolution of `OverlayOptions::display` for Wayland layer-shell creation.
-#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum WaylandOutputTarget {
     /// No specific output targeted; let the compositor choose.
@@ -35,7 +35,7 @@ pub(super) enum WaylandOutputTarget {
 /// connected returns `WaylandOutputTarget::Gone` instead of falling back to `Any`.
 /// `DisplayTarget::UnderPointer` uses `under_pointer` (tracked pointer output -> focused window
 /// output -> primary) when connected, else `Any`.
-#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
 pub(super) fn resolve_wayland_output(
     target: &DisplayTarget,
     find_id: impl FnOnce(&crate::DisplayId) -> Option<u32>,
@@ -115,7 +115,7 @@ impl OverlayCore {
             self.carry_out(app, effects);
             self.after_hidden_shown(app);
             self.publish_screen_transform(app.rt());
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
             self.sync_layer_outside();
             self.hidden_pace.reset();
             self.backoff_step(crate::window::BackoffEvent::Revealed);
@@ -159,7 +159,7 @@ impl OverlayCore {
         }
         let effects = self.presence.step(presence::Event::Show, self.release);
         self.carry_out(app, effects);
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         self.sync_layer_outside();
         self.after_hidden_shown(app);
         self.publish_screen_transform(app.rt());
@@ -294,11 +294,11 @@ impl OverlayCore {
     /// or a fatal display connection failure: hides and drops the surface like a refused GPU
     /// surface, records why in `OverlayHandle::failure`, and notifies `on_availability`.
     #[cfg_attr(
-        not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+        not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
         allow(dead_code)
     )]
     pub(super) fn layer_closed(&mut self, app: &mut dyn OverlayApp, reason: Option<&str>) {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         {
             if let Some(blur) = self.surface.live_mut().and_then(|l| l.wayland_backdrop.as_mut()) {
                 blur.mark_closed();
@@ -316,18 +316,18 @@ impl OverlayCore {
     /// surface without marking the overlay `Unavailable` or recording a failure, so the app hears
     /// of it as a display removal rather than a broken surface.
     #[cfg_attr(
-        not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+        not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
         allow(dead_code)
     )]
     pub(super) fn layer_output_gone(&mut self, app: &mut dyn OverlayApp) {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if let Some(blur) = self.surface.live_mut().and_then(|l| l.wayland_backdrop.as_mut()) {
             blur.mark_closed();
         }
         self.drain_tokens_none();
         self.hide(app);
         self.release();
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         app.rt_mut().clear_wayland_backdrop();
         self.poll_activation_tokens(crate::time::now());
     }
@@ -545,7 +545,7 @@ impl OverlayCore {
         let pending_destroyed = self.cancel_pending_layer();
         let Some(live) = self.surface.live() else { return pending_destroyed };
         #[cfg_attr(
-            not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))),
+            not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))),
             allow(unused_mut)
         )]
         let mut surface_destroyed = pending_destroyed;
@@ -573,7 +573,7 @@ impl OverlayCore {
                 #[cfg(not(target_os = "windows"))]
                 window.set_visible(false);
                 // Wayland can't hide a toplevel: it goes with the hide, as a layer surface does.
-                #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+                #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
                 if super::toplevel::is_toplevel(window) {
                     crate::platform::wayland::pointer::clear_window_focus(window);
                     self.surface.take_live();
@@ -583,7 +583,7 @@ impl OverlayCore {
                     surface_destroyed = true;
                 }
             }
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
             Backing::Layer(_) => {
                 self.wayland_resize.step(super::sizing::WaylandResizeEvent::Reset);
                 self.surface.take_live();
@@ -607,7 +607,7 @@ impl OverlayCore {
     /// Drops the last shown frame's `Pixels` references, CPU image atlas pages and GPU image
     /// textures when a Wayland overlay's surface is destroyed on hide. The next show rebuilds
     /// the view and uploads whatever images it still draws.
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(super) fn drop_hidden_images(&mut self, app: &mut dyn OverlayApp) {
         app.rt_mut().drop_images();
         let dropped_gpu = self.renderer.as_mut().is_some_and(Renderer::clear_images);

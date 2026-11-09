@@ -461,7 +461,7 @@ fn supported_overlay_reflects_desktop_platforms_and_backing_capabilities() {
     let expected = cfg!(any(
         target_os = "macos",
         target_os = "windows",
-        all(unix, not(target_os = "ios"), not(target_os = "android")),
+        all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")),
     ));
     assert_eq!(supported_overlay(), expected);
 
@@ -474,7 +474,7 @@ fn supported_overlay_reflects_desktop_platforms_and_backing_capabilities() {
 
     // Window-backed X11 overlays require the x11 feature on desktop Unix.
     let expected_window = cfg!(any(target_os = "macos", target_os = "windows"))
-        || (cfg!(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))
+        || (cfg!(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))
             && cfg!(x11));
     assert_eq!(supported_overlay_backing(false, false, false), expected_window);
 }

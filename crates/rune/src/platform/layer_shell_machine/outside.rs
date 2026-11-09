@@ -10,7 +10,7 @@ use crate::PointerButton;
 /// `[top, right, bottom, left]` edge bands in catcher-local logical output/window points.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 pub(crate) struct AreaRef<'a> {
@@ -24,7 +24,7 @@ pub(crate) struct AreaRef<'a> {
 /// zone-holding surface, and `-1` when it resolves to `< 0` (`Ignore`, or `Auto` on
 /// `FullScreen`) so it spans the full output.
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 #[inline]
@@ -36,7 +36,7 @@ pub(crate) const fn catcher_exclusive_zone(overlay_exclusive_zone: i32) -> i32 {
 /// whole points and clips it to `[0, 0, bounds.0, bounds.1]`. Returns `None` for non-finite,
 /// non-positive, or out-of-bounds holes.
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 pub(crate) fn grow_hole(hole: [f32; 4], bounds: (u32, u32)) -> Option<[i32; 4]> {
@@ -60,7 +60,7 @@ pub(crate) fn grow_hole(hole: [f32; 4], bounds: (u32, u32)) -> Option<[i32; 4]> 
 }
 
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 fn grow_band(thickness: f32, max_axis: i64) -> Option<i32> {
@@ -76,7 +76,7 @@ fn grow_band(thickness: f32, max_axis: i64) -> Option<i32> {
 /// finite band is grown inward via `ceil` (matching [`grow_hole`]'s outward rounding) and
 /// clamped to `bounds` without underflow; non-finite or non-positive values are omitted.
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 pub(crate) fn grow_bands(bands: [f32; 4], bounds: (u32, u32)) -> [Option<[i32; 4]>; 4] {
@@ -99,7 +99,7 @@ pub(crate) fn grow_bands(bands: [f32; 4], bounds: (u32, u32)) -> [Option<[i32; 4
 /// Normalizes every caller-supplied hole and CSS `[top, right, bottom, left]` edge band against
 /// `bounds`, growing each outward to whole points and discarding empty or invalid exclusions.
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 pub(crate) fn normalize_area(bounds: (u32, u32), area: AreaRef<'_>) -> Vec<[i32; 4]> {
@@ -120,7 +120,7 @@ pub(crate) fn normalize_holes(bounds: (u32, u32), holes: &[[f32; 4]]) -> Vec<[i3
 /// Computes disjoint positive-area `[x, y, width, height]` rectangles in logical points covering
 /// `[0, 0, bounds.0, bounds.1]` minus every normalized hole and edge band in `area`.
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 pub(crate) fn subtract_area(bounds: (u32, u32), area: AreaRef<'_>) -> Vec<[i32; 4]> {
@@ -179,7 +179,7 @@ pub(crate) fn subtract_holes(bounds: (u32, u32), holes: &[[f32; 4]]) -> Vec<[i32
 
 /// Merges adjacent `[x0, y0, x1, y1]` rectangles sharing an exact edge to keep `wl_region` compact.
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 fn coalesce_pieces(pieces: &mut Vec<[i32; 4]>) {
@@ -216,7 +216,7 @@ fn coalesce_pieces(pieces: &mut Vec<[i32; 4]>) {
 /// `[hx, hy, hw, hh]`. Used to reject drags that end over a hole or over the overlay while the
 /// compositor still holds an implicit pointer/touch grab on the catcher surface.
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 pub(crate) fn point_outside_holes(bounds: (u32, u32), grown_holes: &[[i32; 4]], x: f32, y: f32) -> bool {
@@ -242,7 +242,7 @@ pub(crate) fn point_outside_holes(bounds: (u32, u32), grown_holes: &[[i32; 4]], 
 /// Lifecycle state of a layer surface's companion outside-press catcher surface.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 pub(crate) enum LifecycleState {
@@ -264,7 +264,7 @@ pub(crate) enum LifecycleState {
 }
 
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 impl LifecycleState {
@@ -291,7 +291,7 @@ impl LifecycleState {
 /// Input to the catcher surface lifecycle state machine.
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 pub(crate) enum LifecycleEvent<'a> {
@@ -319,7 +319,7 @@ pub(crate) enum LifecycleEvent<'a> {
 /// Protocol work requested by a catcher lifecycle transition.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 pub(crate) enum LifecycleEffect {
@@ -339,7 +339,7 @@ pub(crate) enum LifecycleEffect {
 
 /// Advances `state` on `event` and returns the ordered protocol effects to perform.
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 pub(crate) fn step_lifecycle(state: &mut LifecycleState, event: LifecycleEvent<'_>) -> Effects<LifecycleEffect> {
@@ -450,7 +450,7 @@ pub(crate) fn step_lifecycle(state: &mut LifecycleState, event: LifecycleEvent<'
 /// Active pointer/touch contact tracking on the catcher surface.
 #[derive(Clone, Debug, Default, PartialEq)]
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 enum Contact {
@@ -468,7 +468,7 @@ enum Contact {
 /// Pure gesture state machine for the outside-press catcher surface.
 #[derive(Clone, Debug, Default, PartialEq)]
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 pub(crate) struct GestureState {
@@ -477,7 +477,7 @@ pub(crate) struct GestureState {
 }
 
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 impl GestureState {
@@ -494,7 +494,7 @@ impl GestureState {
 /// Input event to the catcher's gesture state machine.
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 pub(crate) enum GestureEvent {
@@ -516,7 +516,7 @@ pub(crate) enum GestureEvent {
 /// Output of the catcher gesture state machine.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 pub(crate) enum GestureEffect {
@@ -540,7 +540,7 @@ fn collapse_cancelled(contact: &mut Contact) {
 
 /// Advances `state` on `event` against the catcher's current `bounds` and `grown_holes`.
 #[cfg_attr(
-    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))),
+    not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))),
     allow(dead_code)
 )]
 pub(crate) fn step_gesture(

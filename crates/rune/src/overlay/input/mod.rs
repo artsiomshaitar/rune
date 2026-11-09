@@ -12,7 +12,7 @@ mod wake;
 /// `zwlr_layer_surface_v1` fixes its `wl_output` at creation, and protocol v1 lacks `set_layer`,
 /// so changing the target display—or changing `WaylandLayer` on a v1 compositor—requires a new
 /// surface; placement, anchors, margins, exclusive zone, and v2+ layer changes update in place.
-#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
 pub(in crate::overlay) fn should_recreate_layer(
     current_display: &DisplayTarget,
     current_layer: crate::WaylandLayer,
@@ -233,7 +233,7 @@ impl OverlayCore {
         let options_changed = requests.placement.is_some() || requests.display.is_some();
         let was_shown = self.presence.shown();
         let was_holding_keys = self.key_hold.is_held();
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         let (is_layer, supports_set_layer) = match self.surface.live().map(|l| &l.backing) {
             Some(Backing::Layer(layer)) => (true, layer.supports_set_layer()),
             _ => match self.pending_layer.layer() {
@@ -241,7 +241,7 @@ impl OverlayCore {
                 None => (false, true),
             },
         };
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         let recreate_layer = should_recreate_layer(
             &self.options.display,
             self.wayland_layer.layer,
@@ -249,9 +249,9 @@ impl OverlayCore {
             &requests,
             is_layer,
         );
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         let layer_was_visible = was_shown;
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if recreate_layer { self.hide(app); }
         let mut layer_changed = false;
         let mut span_changed = false;
@@ -268,7 +268,7 @@ impl OverlayCore {
             layer_changed = true;
             span_changed = true;
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if layer_changed && !recreate_layer {
             if let Some(Live { backing: Backing::Layer(layer), .. }) = self.surface.live_mut() {
                 layer.set_layer_config(self.wayland_layer);
@@ -278,7 +278,7 @@ impl OverlayCore {
         }
         if let Some(placement) = requests.placement {
             self.options.placement = placement;
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
             if crate::window::is_wayland(event_loop) {
                 use winit::platform::wayland::MonitorHandleExtWayland;
                 use winit::raw_window_handle::HasDisplayHandle;
@@ -356,7 +356,7 @@ impl OverlayCore {
             if self.at.size != old_size {
                 self.resized(app, event_loop);
             } else {
-                #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+                #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
                 let mut commit_layer = false;
                 match self.surface.live_mut().map(|l| &mut l.backing) {
                     Some(Backing::Window(w)) => {
@@ -364,7 +364,7 @@ impl OverlayCore {
                         self.place_window(app.rt_mut(), event_loop, &w);
                         if let Some(gpu) = self.gpu.clone() { self.rescale(app, &gpu, crate::window::backing_scale(&w)); }
                     }
-                    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+                    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
                     Some(Backing::Layer(layer)) => {
                         layer.place(self.at);
                         commit_layer = true;
@@ -382,7 +382,7 @@ impl OverlayCore {
                         }
                     }
                 }
-                #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+                #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
                 if commit_layer {
                     self.commit_live_layer();
                 }
@@ -402,7 +402,7 @@ impl OverlayCore {
             self.window_backdrop = backdrop;
             self.sync_window_backdrop(app.rt_mut(), false);
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         let had_live_layer = matches!(self.surface.live().map(|l| &l.backing), Some(Backing::Layer(_))) || self.has_pending_layer();
         let will_show = keys::will_be_shown(was_shown, requests.visibility);
         self.key_hold = keys::next_key_hold(was_holding_keys, will_show, self.options.keys, requests.keys);
@@ -411,7 +411,7 @@ impl OverlayCore {
             Some(Visibility::Hide(fade)) => self.hide_fading(app, fade),
             None => {}
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if recreate_layer && self.surface.live().is_none() && !self.has_pending_layer() {
             if layer_was_visible && !matches!(requests.visibility, Some(Visibility::Hide(_))) { self.show_fading(app, event_loop, Duration::ZERO); }
             else if self.options.prewarm { self.prepare(app, event_loop, false); }
@@ -443,11 +443,11 @@ impl OverlayCore {
         #[cfg(target_os = "macos")]
         if requests.keys == Some(KeyRequest::Take) && self.presence.shown() && self.options.keys.takes_keys()
             && let Some(panel) = &self.panel { panel.request_keys(); }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if requests.outside.is_some() && had_live_layer && !recreate_layer && self.presence.shown() {
             self.sync_layer_outside();
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if let Some(inhibit) = requests.inhibit_idle && had_live_layer && !recreate_layer {
             let layer = match self.surface.live_mut() {
                 Some(Live { backing: Backing::Layer(layer), .. }) => Some(layer.as_mut()),
@@ -462,7 +462,7 @@ impl OverlayCore {
                 };
             }
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if let Some(inhibit) = requests.inhibit_shortcuts && had_live_layer && !recreate_layer {
             let layer = match self.surface.live_mut() {
                 Some(Live { backing: Backing::Layer(layer), .. }) => Some(layer.as_mut()),
@@ -477,7 +477,7 @@ impl OverlayCore {
                 };
             }
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if let Some(req) = keys::should_apply_layer_key_request(had_live_layer, requests.keys, self.presence.shown(), self.options.keys) {
             let will_commit = matches!(
                 self.surface.live(),

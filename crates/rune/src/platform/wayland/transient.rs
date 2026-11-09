@@ -12,14 +12,14 @@
 
 use crate::window::spec::{TransientOutcome, is_valid_wayland_handle};
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 pub(crate) mod wire;
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 pub(crate) use wire::{TransientGuard, attach, shutdown};
 
 /// Result of the bounded `wl_display.sync` roundtrip after `import_toplevel` + `set_parent_of`.
-#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum SyncResult {
     Done,
@@ -28,7 +28,7 @@ pub(crate) enum SyncResult {
 }
 
 /// Validates a raw foreign handle string before issuing `zxdg_importer_v2.import_toplevel`.
-#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
 pub(crate) fn validate_foreign_handle(handle: &str) -> Result<&str, TransientOutcome> {
     if is_valid_wayland_handle(handle) {
         Ok(handle)
@@ -38,7 +38,7 @@ pub(crate) fn validate_foreign_handle(handle: &str) -> Result<&str, TransientOut
 }
 
 /// Classifies the outcome of a foreign `zxdg_importer_v2` import after the bounded sync roundtrip.
-#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
 pub(crate) const fn classify_foreign_import(
     destroyed: bool,
     sync: SyncResult,

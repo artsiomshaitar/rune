@@ -16,7 +16,7 @@ use crate::machine::{Attempt, Effects};
 /// not send phased trackpad scroll pairs here.
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) const NATIVE_DEFAULT: bool =
-    cfg!(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")));
+    cfg!(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")));
 
 /// Rolling window (seconds) over which release velocity is measured before finger lift.
 const VELOCITY_WINDOW: f64 = 0.06;

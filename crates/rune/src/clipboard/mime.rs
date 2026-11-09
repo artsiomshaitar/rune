@@ -3,7 +3,7 @@
 //! Every backend reads the same table, so `UTF8_STRING`, `text/plain;charset=utf-8` and
 //! `text/plain` keep one preference order and one idea of what counts as plain text.
 
-#![cfg_attr(not(any(test, all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))), allow(dead_code))]
+#![cfg_attr(not(any(test, all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "android"))))), allow(dead_code))]
 
 pub(crate) const MIME_TEXT_UTF8: &str = "text/plain;charset=utf-8";
 pub(crate) const MIME_TEXT_PLAIN: &str = "text/plain";

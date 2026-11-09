@@ -42,11 +42,11 @@ pub(crate) enum LockPolicy {
 impl LockPolicy {
     #[inline]
     pub(crate) const fn default_for_target() -> Self {
-        #[cfg(target_os = "ios")]
+        #[cfg(any(target_os = "ios", target_os = "tvos"))]
         { Self::Unsupported }
         #[cfg(target_arch = "wasm32")]
         { Self::Async }
-        #[cfg(not(any(target_arch = "wasm32", target_os = "ios")))]
+        #[cfg(not(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos")))]
         { Self::Immediate }
     }
 }

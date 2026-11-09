@@ -226,7 +226,7 @@ impl WindowHandle {
         crate::sync::lock_unpoisoned(&self.native.window).upgrade().ok_or_else(|| "window is closed".into())
     }
     #[cfg(not(target_arch = "wasm32"))]
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))), allow(dead_code))]
     pub(crate) fn native_window(&self) -> Option<Arc<Window>> {
         self.window().ok()
     }

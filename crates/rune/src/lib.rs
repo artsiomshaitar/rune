@@ -433,6 +433,7 @@ pub use platform::macos::appearance as macos_appearance;
 pub use platform::macos::panel_bridge as macos_panel_bridge;
 pub use platform::preferences::Appearance;
 pub use platform::preferences::SystemContrast;
+pub use platform::remote;
 pub use platform::preferences::last_appearance;
 pub use platform::preferences::leave_preferences_to_app;
 pub use platform::scroll_bars::ScrollBars;
@@ -441,6 +442,8 @@ pub use platform::scroll_bars::current_runtime_id;
 pub use platform::scroll_bars::system_scroll_bars;
 pub use platform::scroll_bars::system_scroller_jumps;
 pub use platform::scroll_bars::system_scroller_overlay;
+#[cfg(target_os = "tvos")]
+pub use platform::tvos;
 #[cfg(target_arch = "wasm32")]
 pub use platform::web;
 /// Windows: raises this process's threads whose name passes the filter to a priority floor, walking

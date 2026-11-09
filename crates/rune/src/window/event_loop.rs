@@ -262,7 +262,7 @@ fn run_configured(factory: Factory, args: Args, config: LaunchConfig) -> Result<
         any_shown: false, startup_error: None,
         #[cfg(target_os = "macos")]
         panic: super::panic_trap::PanicTrap::default(),
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         display_error: None,
         wayland_wake: super::wayland_wake::State::default(),
         on_display_close: Vec::new(),
@@ -277,7 +277,7 @@ fn run_configured(factory: Factory, args: Args, config: LaunchConfig) -> Result<
     };
     crate::open_url::incoming::prepare();
     crate::open_url::instance::start_dbus(config.single_instance_dbus);
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     let wayland_display_ptr = winit::raw_window_handle::HasDisplayHandle::display_handle(&event_loop)
         .ok()
         .and_then(|display| match display.as_raw() {
@@ -289,7 +289,7 @@ fn run_configured(factory: Factory, args: Args, config: LaunchConfig) -> Result<
     crate::marks::mark("loop.exited");
     // Winit owns `wl_display` and has closed it now that `run_app` returned. Mark any surviving
     // pooled `SharedGlobals` dead even if `run_app` errored out before invoking `exiting`.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     if let Some(ptr) = wayland_display_ptr {
         crate::platform::layer_shell::SharedGlobals::mark_display_dead(ptr);
         crate::platform::wayland::drop::mark_display_dead(ptr);
@@ -298,7 +298,7 @@ fn run_configured(factory: Factory, args: Args, config: LaunchConfig) -> Result<
     // The windows' interaction timing queued its last rollups as they closed.
     crate::tooling::interaction::flush();
     let warm_shutdown = crate::render::shutdown_prewarm();
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     {
         crate::platform::wayland::primary_selection::wire::shutdown();
         crate::platform::wayland::drop::shutdown();
@@ -310,9 +310,9 @@ fn run_configured(factory: Factory, args: Args, config: LaunchConfig) -> Result<
     }
     crate::clipboard::shutdown(); // Also cover an event-loop error before `exiting`.
     crate::platform::ready_signal::clear();
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     let display_error = windows.display_error.take();
-    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
     let display_error: Option<String> = None;
     let startup_error = windows.startup_error.take();
     #[cfg(target_os = "macos")]
@@ -332,7 +332,7 @@ fn run_configured(factory: Factory, args: Args, config: LaunchConfig) -> Result<
         ExitAction::Return => {
             // An orderly exit: the windows and their renderers go here. `RUNE_LOOP_CHECK=2` found a
             // differing picture: the process ends with 3, as a fast exit does (`quit::end_process`).
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
             if wayland_display_ptr.is_some()
                 && (display_error.is_some() || result.is_err())
                 && !windows.hosts.is_empty()
@@ -341,7 +341,7 @@ fn run_configured(factory: Factory, args: Args, config: LaunchConfig) -> Result<
             } else {
                 drop(windows);
             }
-            #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+            #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
             drop(windows);
             if panic.is_none() && pixel_check_failed { std::process::exit(3); }
             finish_run(result, display_error.as_deref(), startup_error, panic)

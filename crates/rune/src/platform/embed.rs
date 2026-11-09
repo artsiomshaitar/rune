@@ -18,6 +18,7 @@ use crate::frame::compositor::{self, CompositorArgs};
 use crate::frame::clock::FrameClock;
 use crate::frame::host_step::{self, Acquire};
 use crate::platform::embed_frame::{self, EmbedSurface, EmbedSurfaceEvent, EmbedSurfaceHealth, FrameSummary};
+use crate::remote::{self, Feed};
 use crate::render::{Gpu, Renderer};
 use crate::runtime::{AppDriver, Env, Runtime, RuntimeCore, Waker};
 use crate::time::Instant;
@@ -405,6 +406,8 @@ pub struct LayerHost<S: 'static> {
     clipboard: Option<crate::clipboard::Client>,
     wake: Waker,
     rt: Runtime<S>,
+    remote: Feed,
+    start: Instant,
 }
 
 impl<S: 'static> LayerHost<S> {
@@ -463,7 +466,7 @@ impl<S: 'static> LayerHost<S> {
             crate::platform::text_scale::follow_waker(text_scale_wake);
         }
         core.configure_runtime(rt.core_mut(), now);
-        Ok(Self { core, compositor: None, clipboard: None, wake: host_wake, rt })
+        Ok(Self { core, compositor: None, clipboard: None, wake: host_wake, rt, remote: Feed::default(), start: now })
     }
 
     /// Reattaches a fresh `CAMetalLayer *` after [`Self::detach_surface`], keeping the existing
@@ -522,7 +525,7 @@ impl<S: 'static> LayerHost<S> {
         rt.core_mut().host.open_urls_natively = true;
         rt.core_mut().host.text_menus = true;
         core.configure_runtime(rt.core_mut(), now);
-        Ok(Self { core, compositor: None, clipboard: None, wake: host_wake, rt })
+        Ok(Self { core, compositor: None, clipboard: None, wake: host_wake, rt, remote: Feed::default(), start: now })
     }
 
     /// Detaches and drops the active GPU swapchain surface while keeping the Rune [`Runtime`],
@@ -614,6 +617,19 @@ impl<S: 'static> LayerHost<S> {
         self.rt.take_haptics()
     }
 
+    /// Siri Remote input, as keys (`rune::remote`): call it from `pressesBegan`/`pressesEnded`
+    /// and the indirect touches of the hosting view, then request a frame. A held arrow repeats
+    /// from [`LayerHost::frame`], whose `wake_after_secs` includes the next repeat.
+    pub fn remote(&mut self, input: remote::Input) {
+        let now = self.seconds();
+        self.remote.input(&mut self.rt, input, now);
+    }
+
+    /// Seconds since this host opened, the clock the remote's repeats run on.
+    fn seconds(&self) -> f64 {
+        self.start.elapsed().as_secs_f64()
+    }
+
     /// Updates the viewport in points and display scale, reconfiguring the swapchain only when
     /// a surface is attached and its clamped device-pixel dimensions change.
     pub fn resize(&mut self, viewport: (f32, f32), scale: f32) {
@@ -652,8 +668,15 @@ impl<S: 'static> LayerHost<S> {
             }
         }
         let _ = self.receive_clipboard();
-        let out: EmbedFrame = embed_frame::run_embed_frame_at(self, target).into();
+        let now = self.seconds();
+        self.remote.poll(&mut self.rt, now);
+        let mut out: EmbedFrame = embed_frame::run_embed_frame_at(self, target).into();
         self.flush_clipboard();
+        let remote_after = self.remote.wake_at().map(|due| (due - self.seconds()).max(0.0));
+        out.wake_after_secs = match (out.wake_after_secs, remote_after) {
+            (Some(a), Some(b)) => Some(a.min(b)),
+            (a, b) => a.or(b),
+        };
         out
     }
 

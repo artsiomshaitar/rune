@@ -6,7 +6,7 @@
 //!
 //! Each bridge is compiled on its own target, so on a target without one (a macOS build has
 //! neither UIKit's nor Android's) some of these conversions have no caller here.
-#![cfg_attr(not(any(target_os = "windows", target_os = "ios", target_os = "android", test)), allow(dead_code))]
+#![cfg_attr(not(any(target_os = "windows", target_os = "ios", target_os = "tvos", target_os = "android", test)), allow(dead_code))]
 
 /// Counts UTF-16 code units in `s`.
 #[inline]

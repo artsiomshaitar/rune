@@ -319,7 +319,7 @@ pub(crate) fn apple_coverage() -> bool {
         APPLE.with(|apple| *apple)
     }
     #[cfg(not(target_arch = "wasm32"))]
-    { cfg!(any(target_os = "macos", target_os = "ios")) }
+    { cfg!(any(target_os = "macos", target_os = "ios", target_os = "tvos")) }
 }
 
 /// Whether a browser's `navigator` platform is an Apple one: `MacIntel`, `iPhone`, `iPad`,

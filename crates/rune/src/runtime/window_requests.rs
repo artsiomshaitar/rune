@@ -371,7 +371,7 @@ impl HostState {
     }
 
     #[cfg_attr(
-        not(any(test, all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android"))))),
+        not(any(test, all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "android"))))),
         allow(dead_code)
     )]
     #[inline]

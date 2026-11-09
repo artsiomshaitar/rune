@@ -61,7 +61,7 @@ pub(crate) const DND_ACTION_MOVE: u32 = 2;
 pub(crate) const DND_ACTION_ASK: u32 = 4;
 
 /// Decodes a `wl_data_offer.source_actions` bitmask into [`DragOperations`].
-#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
 pub(crate) fn drag_operations_from_wayland_mask(bits: u32) -> DragOperations {
     let mut ops = DragOperations::NONE;
     if bits & DND_ACTION_COPY != 0 { ops |= DragOperations::COPY; }
@@ -71,7 +71,7 @@ pub(crate) fn drag_operations_from_wayland_mask(bits: u32) -> DragOperations {
 }
 
 /// Encodes [`DragOperations`] into a Wayland `dnd_action` bitmask (Wayland has no Link action).
-#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
 pub(crate) fn wayland_mask_from_drag_operations(ops: DragOperations) -> u32 {
     let mut mask = DND_ACTION_NONE;
     if ops.contains(DragOperation::Copy) { mask |= DND_ACTION_COPY; }
@@ -92,7 +92,7 @@ pub(crate) fn wayland_bit_from_operation(op: DragOperation) -> u32 {
 
 /// Computes `(actions, preferred)` for `wl_data_offer.set_actions` from [`DropFeedback`],
 /// guaranteeing `preferred` is either `DND_ACTION_NONE` or a single bit present in `actions`.
-#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
 pub(crate) fn wayland_actions_from_feedback(feedback: &DropFeedback) -> (u32, u32) {
     let actions = wayland_mask_from_drag_operations(feedback.accepted_operations());
     let preferred = feedback
@@ -231,7 +231,7 @@ impl OfferSet {
     }
 
     /// Records a `wl_data_offer.source_actions` bitmask on a pending offer.
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn set_source_actions(&mut self, id: OfferId, actions: DragOperations) {
         if let Some(entry) = self.pending.iter_mut().find(|o| o.id == id) {
             entry.source_actions = Some(actions);
@@ -361,15 +361,15 @@ pub(crate) enum Event {
     /// `wl_data_device.drop`.
     Drop,
     /// `wl_data_offer.source_actions` reported the drag source's offered actions (v3+).
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     OfferSourceActions { offer: OfferId, actions: DragOperations },
     /// `wl_data_offer.action` reported the currently selected DnD action (v3+).
     OfferAction { offer: OfferId, action: SelectedAction },
     /// Target updated its hovered `DropFeedback`, synced to `accept` and `set_actions`.
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     SetFeedback { surface: SurfaceId, token: WindowToken, accepted: bool, actions: u32, preferred: u32 },
     /// App resolved a pending `Ask` drop via `Tx::finish_drop(id, action)`.
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     FinishAsk { surface: SurfaceId, token: WindowToken, action: Option<DragOperation> },
     /// Background pipe worker finished reading for `attempt`.
     ReadComplete { attempt: Attempt, outcome: ReadOutcome },

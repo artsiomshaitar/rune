@@ -207,7 +207,7 @@ fn prepare_session_lock_app_wake_snapshots_requests_and_preserves_later_wakes() 
     );
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 #[test]
 fn deliver_connection_lost_clears_handle_locked_and_active_slot() {
     let mut ctrl = SessionLockController::default();
@@ -239,7 +239,7 @@ fn deliver_connection_lost_clears_handle_locked_and_active_slot() {
     assert_eq!(*locked_during_cb.lock().unwrap(), vec![true, false]);
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 #[test]
 fn wayland_wire_lock_overlay_queued_during_earlier_batch_attaches_to_requested_lock() -> std::io::Result<()> {
     use crate::OverlayOptions;
@@ -330,7 +330,7 @@ fn wayland_wire_lock_overlay_queued_during_earlier_batch_attaches_to_requested_l
     Ok(())
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 #[test]
 fn release_wayland_drops_wire_while_display_is_live() -> std::io::Result<()> {
     use crate::platform::session_lock::tests::{MockLockCompositor, ServerEvent};

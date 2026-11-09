@@ -239,7 +239,7 @@ fn stale_activation_serials_clear_on_seat_removal_capability_loss_leave_focus_lo
     assert_eq!(s.latest_for_surface(30), None);
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 #[test]
 #[allow(unsafe_code)]
 fn real_libwayland_about_to_wait_dispatch_drains_serial_queue_and_closes_keymap_fds() -> std::io::Result<()> {

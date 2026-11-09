@@ -71,11 +71,11 @@ pub(crate) fn setting_generation() -> u64 {
 // The tag rules and the OS sources' shapes (`rune-core`'s `languages`), so every reader of the
 // OS's language lists in Rune normalizes and deduplicates them the same way.
 pub(crate) use rune_core::languages::normalize;
-#[cfg(any(target_os = "macos", target_os = "ios", target_arch = "wasm32"))]
+#[cfg(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_arch = "wasm32"))]
 pub(crate) use rune_core::languages::push_tag;
 #[cfg(any(test, target_os = "windows"))]
 pub(crate) use rune_core::languages::parse_wide_multi_sz;
-#[cfg(any(test, not(any(target_os = "windows", target_os = "macos", target_os = "ios", target_arch = "wasm32"))))]
+#[cfg(any(test, not(any(target_os = "windows", target_os = "macos", target_os = "ios", target_os = "tvos", target_arch = "wasm32"))))]
 pub(crate) use rune_core::languages::posix_languages;
 
 /// Reads the Windows Preferred languages list (Settings -> Time & language -> Language & region)
@@ -130,7 +130,7 @@ fn platform() -> Vec<String> {
     windows_profile_languages().unwrap_or_else(windows_ui_languages)
 }
 
-#[cfg(any(target_os = "macos", target_os = "ios"))]
+#[cfg(any(target_os = "macos", target_os = "ios", target_os = "tvos"))]
 #[allow(unsafe_code)]
 fn platform() -> Vec<String> {
     use std::ffi::CStr;
@@ -179,7 +179,7 @@ fn platform() -> Vec<String> {
     out
 }
 
-#[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "ios", target_arch = "wasm32")))]
+#[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "ios", target_os = "tvos", target_arch = "wasm32")))]
 fn platform() -> Vec<String> {
     posix_languages(|name| std::env::var_os(name).and_then(|value| value.into_string().ok()))
 }

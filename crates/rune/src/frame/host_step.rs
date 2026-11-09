@@ -106,7 +106,7 @@ pub(crate) enum PostStepCheck {
     Missed(Missed),
     /// Drop the current drawable without presenting or backing off (Wayland layer-shell
     /// content resize waiting for the compositor's matching `configure`).
-    #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
     Hold,
 }
 
@@ -181,7 +181,7 @@ pub(crate) enum Event {
     PostStepReacquire(ReacquireReason),
     #[cfg(any(test, feature = "frame-profile"))]
     PostStepMissed(Missed),
-    #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
     PostStepHold,
     Reacquired,
     ReacquireMissed(Missed),
@@ -209,7 +209,7 @@ pub(crate) enum Effect {
     DropAndReacquire(ReacquireReason),
     #[cfg(any(test, feature = "frame-profile"))]
     DropAndMiss(Missed),
-    #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
     DropAndHold,
     Missed { missed: Missed, stepped: bool },
     Sync,
@@ -301,7 +301,7 @@ pub(crate) fn step(phase: &mut Phase, event: Event) -> Effects<Effect> {
             *phase = Phase::Done(Outcome::Missed);
             Effects::one(Effect::DropAndMiss(missed))
         }
-        #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
         (Phase::PostStepChecking { .. }, Event::PostStepHold) => {
             *phase = Phase::Done(Outcome::Skipped);
             Effects::one(Effect::DropAndHold)
@@ -533,7 +533,7 @@ pub(crate) fn run<H: FrameHost>(host: &mut H) -> Outcome {
             PostStepCheck::Reacquire(reason) => Event::PostStepReacquire(reason),
             #[cfg(any(test, feature = "frame-profile"))]
             PostStepCheck::Missed(missed) => Event::PostStepMissed(missed),
-            #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+            #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
             PostStepCheck::Hold => Event::PostStepHold,
         };
         match step(&mut phase, event) {
@@ -565,7 +565,7 @@ pub(crate) fn run<H: FrameHost>(host: &mut H) -> Outcome {
                 host.on_missed(missed, true);
                 return phase.outcome();
             }
-            #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+            #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
             Effects::One(Effect::DropAndHold) => {
                 drop(drawable);
                 host.on_drawable_dropped();

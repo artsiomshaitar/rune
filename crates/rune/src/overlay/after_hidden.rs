@@ -42,10 +42,10 @@ pub(super) enum Event {
     /// A new event-loop turn began (`AnyHost::new_events`).
     NewTurn,
     /// The in-flight Wayland `wl_display.sync` callback answered (`wl_callback.done`).
-    #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
     SyncAnswered,
     /// Starting or polling the Wayland `wl_display.sync` failed (fatal display error).
-    #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
     SyncFailed,
     /// The host reached `about_to_wait` while hidden (`Presence::Hidden`).
     AboutToWaitHidden,
@@ -139,20 +139,20 @@ pub(super) fn step(phase: &mut Phase, event: Event) -> Effects<Effect> {
         }
         (_, Event::NewTurn) => Effects::none(),
 
-        #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
         (Phase::WaitingSync, Event::SyncAnswered) => {
             *phase = Phase::Idle;
             Effects::one(Effect::RunCallbacks)
         }
-        #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
         (_, Event::SyncAnswered) => Effects::none(),
 
-        #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
         (Phase::WaitingSync, Event::SyncFailed) => {
             *phase = Phase::Idle;
             Effects::two(Effect::CancelSync, Effect::DropCallbacks)
         }
-        #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
         (_, Event::SyncFailed) => Effects::none(),
 
         (Phase::ReadyToRun, Event::AboutToWaitHidden) => {
@@ -177,24 +177,24 @@ pub(super) fn step(phase: &mut Phase, event: Event) -> Effects<Effect> {
 #[derive(Default)]
 pub(in crate::overlay) struct AfterHiddenState {
     pub(super) phase: Phase,
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(super) display: Option<winit::raw_window_handle::WaylandDisplayHandle>,
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(super) sync: Option<crate::platform::layer_shell::HideSync>,
 }
 
 impl AfterHiddenState {
     fn uses_sync(&self) -> bool {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         return self.display.is_some();
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
         false
     }
 }
 
 impl OverlayCore {
     pub(super) fn record_wayland_display(&mut self, event_loop: &ActiveEventLoop) {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         {
             if !crate::window::is_wayland(event_loop) {
                 let mut native = crate::sync::lock_unpoisoned(&self.shared.native);
@@ -234,7 +234,7 @@ impl OverlayCore {
                 crate::sync::lock_unpoisoned(&self.shared.native).1.outside = support;
             }
         }
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
         {
             let _ = event_loop;
             let mut native = crate::sync::lock_unpoisoned(&self.shared.native);
@@ -244,12 +244,12 @@ impl OverlayCore {
         }
     }
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(super) fn has_live_wayland_hide_sync(&self) -> bool {
         self.after_hidden.sync.as_ref().is_some_and(crate::platform::layer_shell::HideSync::is_live)
     }
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(super) fn has_pending_wayland_hide_sync_events(&self) -> bool {
         self.after_hidden
             .sync
@@ -289,7 +289,7 @@ impl OverlayCore {
         if self.presence.drawing() {
             return;
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if let Some(sync) = self.after_hidden.sync.as_mut() {
             match sync.dispatch() {
                 crate::platform::layer_shell::SyncPoll::Pending => return,
@@ -326,7 +326,7 @@ impl OverlayCore {
         for effect in effects {
             match effect {
                 Effect::StartSync => {
-                    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+                    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
                     {
                         self.after_hidden.sync = None;
                         let sync = self
@@ -342,7 +342,7 @@ impl OverlayCore {
                     }
                 }
                 Effect::CancelSync => {
-                    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+                    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
                     {
                         self.after_hidden.sync = None;
                     }

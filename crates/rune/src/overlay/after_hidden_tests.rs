@@ -286,7 +286,7 @@ fn after_hidden_callback_queuing_another_runs_on_following_turn() {
     assert_eq!(overlay.rt.state.runs, ["outer", "inner"]);
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 mod wayland {
     use std::os::unix::net::UnixStream;
     use std::ptr::NonNull;

@@ -105,7 +105,7 @@ fn mid_x(r: [f32; 4]) -> f32 {
 fn probe_drag(rt: &mut Runtime<State>, x: f32, y: f32) -> Option<TitlebarAction> {
     rt.pointer_move(x, y);
     rt.pointer_down(x, y);
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     {
         if rt.take_titlebar_action().is_none() {
             rt.pointer_move(x + 10.0, y);

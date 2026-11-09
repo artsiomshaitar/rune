@@ -120,25 +120,25 @@ pub(crate) fn dispatch_pending_queues(hosts: &mut [Option<Box<dyn AnyHost>>]) {
         hosts,
         crate::window::display_queue::dispatch_pending,
         || {
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
             {
                 crate::platform::wayland::primary_selection::wire::dispatch_pending()
             }
-            #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+            #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
             {
                 false
             }
         },
         || {
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
             crate::platform::wayland::drop::dispatch_pending_clipboard();
         },
         || {
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
             crate::platform::wayland::serial::wire::drain_all();
         },
     );
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     if let Some(source) = crate::platform::wayland::primary_selection::wire::take_wanted() {
         answer_primary_request(hosts, source, |source| crate::platform::wayland::primary_selection::wire::provide(source, None));
     }
@@ -147,7 +147,7 @@ pub(crate) fn dispatch_pending_queues(hosts: &mut [Option<Box<dyn AnyHost>>]) {
 /// A peer asked for our primary selection's text: its owner builds it now, without a frame. When
 /// no host has it (the window that took it closed), the request gets no text, which closes the
 /// waiting pipes, rather than leaving them open and every later request unasked.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 fn answer_primary_request(hosts: &mut [Option<Box<dyn AnyHost>>], source: u64, none: impl FnOnce(u64)) {
     if !hosts.iter_mut().flatten().any(|host| host.primary_text_wanted(source)) {
         none(source);
@@ -163,11 +163,11 @@ fn dispatch_pending_queues_with(
 ) {
     dispatch_display_queue();
     if dispatch_primary_selection() {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         for host in hosts.iter_mut().flatten() {
             host.primary_selection_lost();
         }
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
         let _ = hosts;
     }
     dispatch_clipboard();

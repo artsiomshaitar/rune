@@ -121,15 +121,15 @@ pub(crate) mod unix {
     use super::{Driver, Poll, Read, ReadOutcome, read_bounded};
 
     /// Bound on joining a signalled watch or pipe worker thread during teardown.
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))), allow(dead_code))]
     pub(crate) const THREAD_JOIN_BOUND: Duration = Duration::from_millis(500);
 
     /// Completion signal paired with a `JoinHandle` so teardown can do a real bounded join.
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))), allow(dead_code))]
     #[derive(Clone)]
     pub(crate) struct DoneFlag(Arc<(Mutex<bool>, Condvar)>);
 
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))), allow(dead_code))]
     impl DoneFlag {
         pub(crate) fn new() -> (Self, Self) {
             let inner = Arc::new((Mutex::new(false), Condvar::new()));
@@ -157,7 +157,7 @@ pub(crate) mod unix {
     }
 
     /// Marks `DoneFlag` on drop so the signal fires even if the worker thread unwinds.
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))), allow(dead_code))]
     pub(crate) struct SignalOnDrop(pub(crate) DoneFlag);
 
     impl Drop for SignalOnDrop {
@@ -167,7 +167,7 @@ pub(crate) mod unix {
     }
 
     /// Waits up to `bound` for `done` to fire, then performs a real `JoinHandle::join`.
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))), allow(dead_code))]
     pub(crate) fn join_bounded(
         handle: std::thread::JoinHandle<()>,
         done: &DoneFlag,
@@ -225,7 +225,7 @@ pub(crate) mod unix {
             }
         }
 
-        #[cfg_attr(not(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "android")))), allow(dead_code))]
+        #[cfg_attr(not(all(unix, not(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "android")))), allow(dead_code))]
         #[allow(unsafe_code)]
         pub(crate) fn drain(&self) {
             let fd = self.poll_fd();
@@ -412,14 +412,14 @@ pub(crate) mod unix {
 
     /// Running bounded pipe-reader worker thread paired with its cancellation token and
     /// completion signal.
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))), allow(dead_code))]
     pub(crate) struct ActiveReader {
         cancel: Arc<CancelToken>,
         done: DoneFlag,
         thread: Option<std::thread::JoinHandle<()>>,
     }
 
-    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))), allow(dead_code))]
+    #[cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))), allow(dead_code))]
     impl ActiveReader {
         /// Spawns a named background reader thread reading `read_fd` up to `max_bytes` within
         /// `timeout`, invoking `on_complete` when the read finishes without being cancelled.

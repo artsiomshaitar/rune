@@ -227,7 +227,7 @@ pub(crate) trait PendingOverlay: AnyHost {
 #[cfg(not(target_arch = "wasm32"))]
 enum Backing {
     Window(Arc<Window>),
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     Layer(Box<crate::platform::layer_shell::LayerSurface>),
     /// Wayland without layer-shell: an X11 window on XWayland, for overlays that take no input
     /// or whose host opted in to pointer input there. Without that either, a Wayland toplevel
@@ -241,7 +241,7 @@ impl Backing {
     fn window(&self) -> Option<&Arc<Window>> {
         match self {
             Backing::Window(w) => Some(w),
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
             Backing::Layer(_) => None,
             #[cfg(x11)]
             Backing::Xwayland(_) => None,
@@ -255,13 +255,13 @@ struct Live {
     /// The OS accessibility adapter for this surface.
     a11y: Option<crate::a11y::Adapter>,
     /// Per-surface Wayland behind-window blur controller; drops strictly before `backing`.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     wayland_backdrop: Option<crate::platform::wayland::backdrop::SurfaceBlur>,
     /// Per-surface Wayland `wp_presentation` feedback handle, probed lazily only when
     /// `after_presented` is used; drops strictly before `backing`.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     wayland_present: Option<crate::platform::wayland::presentation::SurfacePresentation>,
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     wayland_present_probed: bool,
     /// Presents plain frames off the event loop's thread; joined before the surface drops.
     #[cfg(target_os = "macos")]
@@ -288,7 +288,7 @@ struct Live {
     #[cfg(target_os = "windows")]
     slot: Slot,
     /// Paces sub-frame `poll` wakes onto the display's refresh grid (`window::poll_pace`).
-    #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+    #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
     poll_pace: crate::window::poll_pace::PollPace,
     alpha: Option<crate::render::surface_alpha::AlphaSurface>,
     surface: wgpu::Surface<'static>,
@@ -354,7 +354,7 @@ pub(in crate::overlay) struct OverlayCore {
     /// Keeps this display's shared Wayland layer-shell globals alive across overlay hide/show
     /// cycles so hiding the last visible overlay does not re-create a `wl_registry` or re-bind
     /// `wl_compositor` on the next show.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     wayland_globals: Option<crate::platform::layer_shell::SharedGlobalsHandle>,
     surface: surface::Surface,
     /// `ConfiguredOverlay::release_gpu_when_hidden` or `release_gpu_after`.
@@ -436,7 +436,7 @@ pub(in crate::overlay) struct OverlayCore {
     /// Wayland layer-shell non-blocking initial-configure state machine and pending surface.
     pub(in crate::overlay) pending_layer: layer_configure::PendingLayer,
     /// Wayland layer-shell async resize configure state machine.
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(in crate::overlay) wayland_resize: sizing::WaylandResize,
     /// Declarative content-sizing mode and optional `(min_size, max_size)` bounds.
     pub(in crate::overlay) sizing: sizing::SizingConfig,
@@ -456,7 +456,7 @@ pub(in crate::overlay) struct OverlayCore {
     /// Wayland surface role from `ConfiguredOverlay::wayland`.
     pub(in crate::overlay) wayland_surface: crate::WaylandSurface,
     /// Latest requested outside-press catcher area from `OverlayHandle::set_outside`.
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(in crate::overlay) outside_area: Option<crate::OutsideArea>,
     /// Closed through `OverlayHandle::close`: `AnyHost::finished` reports true so the loop drops it.
     pub(in crate::overlay) closed: bool,
@@ -543,7 +543,7 @@ impl OverlayCore {
             #[cfg(x11)]
             x11_drag_window: None,
             files: Default::default(),
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
             wayland_globals: None,
             mods: Default::default(),
             control_click: false,
@@ -624,7 +624,7 @@ impl OverlayCore {
     }
 
     /// Synchronizes `self.outside_area` to the live or pending Wayland layer surface while shown.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(super) fn sync_layer_outside(&mut self) {
         if self.outside_namespace.is_none() {
             return;
@@ -646,7 +646,7 @@ impl OverlayCore {
     }
 
     /// Delivers a caught outside press to `ConfiguredOverlay::outside`'s callback.
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(super) fn deliver_outside_press(&mut self, app: &mut dyn OverlayApp, button: crate::PointerButton) {
         if !app.notify_outside_press(button) {
             return;
@@ -740,7 +740,7 @@ impl OverlayCore {
                 self.dirty = true;
             }
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         {
             let requested = self.window_backdrop;
             let Some(live) = self.surface.live_mut() else {
@@ -816,7 +816,7 @@ impl OverlayCore {
         }
         #[cfg(not(any(
             target_os = "windows",
-            all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))
+            all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))
         )))]
         {
             let _ = force_reapply;
@@ -827,7 +827,7 @@ impl OverlayCore {
 
     /// Wayland: dispatches queued runtime capability events on the shared display controller and
     /// re-syncs this overlay if `Capability::Blur` changed.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(super) fn poll_wayland_backdrop(&mut self, rt: &mut RuntimeCore) {
         let changed = self
             .surface
@@ -839,7 +839,7 @@ impl OverlayCore {
         }
     }
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(super) fn has_live_wayland_backdrop_watch(&self) -> bool {
         self.surface
             .live()
@@ -847,7 +847,7 @@ impl OverlayCore {
             .is_some_and(|b| b.needs_wake_on_read())
     }
 
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(super) fn has_pending_wayland_backdrop_events(&self) -> bool {
         self.surface
             .live()
@@ -904,9 +904,9 @@ impl OverlayCore {
 
     /// Whether this overlay currently has a live configured Wayland `zwlr_layer_surface_v1`.
     pub(super) fn has_live_wayland_layer_surface(&self) -> bool {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         return matches!(self.surface.live().map(|l| &l.backing), Some(Backing::Layer(_)));
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
         false
     }
 
@@ -1002,14 +1002,14 @@ impl OverlayCore {
             else { self.sync_origin(app.rt_mut(), &w); }
             return;
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         let mut commit_layer = false;
         let Some(live) = self.surface.live_mut() else { return };
         match &mut live.backing {
             Backing::Window(w) => {
                 let _size = w.request_inner_size(LogicalSize::new(self.at.size.0 as f64, self.at.size.1 as f64));
             }
-            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+            #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
             Backing::Layer(layer) => {
                 self.wayland_resize.step(sizing::WaylandResizeEvent::Reset);
                 layer.place(self.at);
@@ -1021,7 +1021,7 @@ impl OverlayCore {
                 return;
             }
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if commit_layer {
             self.commit_live_layer();
         }

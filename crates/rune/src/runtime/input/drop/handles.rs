@@ -181,7 +181,7 @@ impl RuntimeCore {
 
     /// Updates modifier keys on an active hovering file drag (used on Wayland when
     /// `WindowEvent::ModifiersChanged` fires mid-drag).
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn update_drag_mods(&mut self, mods: crate::Mods) -> bool {
         let Some((at, allowed, selected, prev_mods)) = self.pointer.file_drag.over.as_ref().map(|o| (o.at, o.meta.allowed, o.meta.selected, o.meta.mods)) else {
             return false;
@@ -203,7 +203,7 @@ impl RuntimeCore {
 
     /// Whether an `Ask` drop is waiting for `Tx::finish_drop` or has a resolved finish ready for
     /// the host to forward to the OS offer.
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn has_pending_drop_finish(&self) -> bool {
         self.pointer.file_drag.pending_ask_id.is_some()
             || !self.pointer.file_drag.pending_drop_finishes.is_empty()

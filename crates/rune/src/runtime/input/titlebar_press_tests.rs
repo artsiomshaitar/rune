@@ -179,7 +179,7 @@ fn deferred_window_drag_runtime_double_click_drag_leave_cancel_and_invariants() 
     }
 
     // Platform default check: Linux/desktop Unix defers mouse drag; macOS and Windows stay immediate.
-    let expected_default = cfg!(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")));
+    let expected_default = cfg!(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")));
     assert_eq!(super::DEFER_MOUSE_DRAG, expected_default);
 
     // 1. Deferred mode (Linux): stationary double-click on bare .window_drag() emits DoubleClick with zero Drag.

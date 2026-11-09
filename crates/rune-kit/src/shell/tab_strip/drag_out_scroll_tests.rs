@@ -233,7 +233,7 @@ fn tab_item_drag_out_omits_on_drag_and_supports_os_drag_out_lifecycle() {
 
     // 9. window_drag(true) takes precedence over drag_out(true) when both are set.
     const DEFER_MOUSE_DRAG: bool =
-        cfg!(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")));
+        cfg!(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")));
     rt.update(|s, _| {
         s.with_window_drag = true;
         s.drag_starts.clear();

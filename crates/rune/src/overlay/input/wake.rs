@@ -169,12 +169,12 @@ impl OverlayCore {
         if self.has_pending_layer() {
             return true;
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         let surface_ready = match self.surface.live().map(|l| &l.backing) {
             Some(Backing::Layer(layer)) => layer.frame_ready(),
             _ => true,
         };
-        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+        #[cfg(not(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
         let surface_ready = true;
         #[cfg(test)]
         let surface_ready = surface_ready && !self.layer_frame_pending;

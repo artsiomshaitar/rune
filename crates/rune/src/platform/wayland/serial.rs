@@ -141,7 +141,7 @@ impl SerialState {
 
     /// Returns the most recent input serial across all seats (pointer press/release, keyboard
     /// press/release, or touch down), for selection requests such as `set_selection`.
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn latest_input(&self) -> Option<CapturedSerial> {
         let mut best: Option<(u64, CapturedSerial)> = None;
         for (&seat, info) in &self.seats {
@@ -355,7 +355,7 @@ pub(crate) fn step(state: &mut SerialState, event: SerialEvent) -> Vec<SerialEff
     effects
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 pub(crate) mod wire;
 
 #[cfg(test)]

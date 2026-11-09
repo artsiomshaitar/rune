@@ -38,7 +38,7 @@ impl DisplayId {
         // Without the `x11` feature every Linux/BSD monitor is a Wayland output.
         #[cfg(wayland_only)]
         let native = { use winit::platform::wayland::MonitorHandleExtWayland; Some(NativeDisplayId::Wayland(monitor.native_id())) };
-        #[cfg(any(target_os = "ios", target_os = "android", target_arch = "wasm32"))]
+        #[cfg(any(target_os = "ios", target_os = "tvos", target_os = "android", target_arch = "wasm32"))]
         let native = None;
         Self(monitor, native)
     }
@@ -361,7 +361,7 @@ pub struct OverlayCapabilities {
 impl OverlayCapabilities {
     /// A backend that places, stacks and passes clicks through as asked (every one but the
     /// Wayland toplevel fallback), with what else it reports.
-    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "android"), allow(dead_code))]
+    #[cfg_attr(any(target_arch = "wasm32", target_os = "ios", target_os = "tvos", target_os = "android"), allow(dead_code))]
     pub(crate) const fn placed(capture_exclusion: OverlaySupport, nonactivating_keys: OverlaySupport, global_pointer: OverlaySupport) -> Self {
         let s = OverlaySupport::Supported;
         OverlayCapabilities { capture_exclusion, nonactivating_keys, global_pointer, placement: s, always_on_top: s, click_through: s, idle_inhibit: OverlaySupport::Unsupported, shortcuts_inhibit: OverlaySupport::Unsupported, outside: OverlaySupport::Unsupported }

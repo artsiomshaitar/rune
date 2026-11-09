@@ -23,7 +23,7 @@ impl Default for State {
 impl State {
     /// True when no frame callback is outstanding, so presenting will not block in Mesa's
     /// FIFO wait.
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn ready(self) -> bool {
         matches!(self, State::Ready { .. })
     }
@@ -48,7 +48,7 @@ pub(crate) enum Effect {
 
 /// Advances the frame-callback state machine and returns any `wl_surface.frame` request to
 /// issue on the surface's private queue.
-#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
 pub(crate) fn step(state: &mut State, event: Event) -> Effects<Effect> {
     match (*state, event) {
         (State::Ready { next }, Event::Request) => {

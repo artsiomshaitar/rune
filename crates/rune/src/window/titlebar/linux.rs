@@ -172,7 +172,7 @@ pub(crate) fn decide_own_frame(
 }
 
 /// Probes once per process whether the Wayland compositor lacks `zxdg_decoration_manager_v1`.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 #[allow(unsafe_code)]
 fn wayland_needs_own_frame(display: raw_window_handle::WaylandDisplayHandle) -> bool {
     use wayland_backend::client::Backend;
@@ -201,7 +201,7 @@ fn wayland_needs_own_frame(display: raw_window_handle::WaylandDisplayHandle) -> 
 /// - `Titlebar::own_frame(true)` draws Rune's own frame on both Wayland and X11.
 /// - Otherwise Wayland probes `zxdg_decoration_manager_v1` once per process (true when absent,
 ///   as on GNOME) and X11 keeps the native frame.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 pub(crate) fn choose(
     event_loop: &winit::event_loop::ActiveEventLoop,
     titlebar: Option<crate::Titlebar>,
@@ -242,7 +242,7 @@ pub(crate) fn is_no_grab_compositor(
 
 /// Whether this session's Wayland compositor has no exterior grab borders in
 /// `DecorationMode::Server`, cached once from `NIRI_SOCKET` and `XDG_CURRENT_DESKTOP`.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 pub(crate) fn no_grab_compositor() -> bool {
     static DETECTED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *DETECTED.get_or_init(|| {

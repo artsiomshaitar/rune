@@ -246,7 +246,7 @@ impl Host {
         limits.apply_to_options(&mut self.options);
         let next = self.options.size_limits(self.geometry.min_size);
         let Some(w) = &mut self.win else { return };
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if w.native.float_on_open.is_locked() {
             // Keep the fixed opening limits until `float_on_open::release` runs after the
             // mapping frame callback; release reads the updated `self.options` limits.
@@ -268,7 +268,7 @@ impl Host {
                 }
             }
         }
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         if self.wayland {
             // Ensure the pending `xdg_toplevel` size-limit state commits even while idle.
             w.presented = None;
@@ -546,7 +546,7 @@ impl Host {
     /// Carries out what a handler or update asked with `Tx::close_window` / `Tx::quit`, then
     /// opens the pop-up menu it asked for, if the window is still there to open it over.
     pub(in crate::window) fn shell(&mut self, event_loop: &ActiveEventLoop) {
-        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+        #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
         self.flush_deferred_open_urls(Some(event_loop));
         self.apply_tx_macos_document();
         self.show_title();
@@ -686,7 +686,7 @@ impl Host {
             let _ = hold::step(&mut self.frame_hold, FrameHoldEvent::Reset);
             self.secure_input.set(false);
             l.stop_pacing();
-            #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+            #[cfg(any(target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
             let _ = l.native.poll_pace.step(crate::window::poll_pace::PollPaceEvent::Reset);
             self.idle = true;
             self.app.set_live_visible(live);

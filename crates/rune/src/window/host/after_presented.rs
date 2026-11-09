@@ -56,14 +56,14 @@ impl Host {
 
     /// Attaches a superseding Wayland `wp_presentation_feedback` sequence `seq` from a newly
     /// committed frame to any already-pending Wayland `after_presented` batches on this window.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(in crate::window) fn rearm_window_wayland_presentation(&mut self, seq: u64) {
         self.after_presented.rearm_wayland_presentation(seq);
     }
 
     /// Applies completed Wayland `wp_presentation_feedback` outcomes to any waiting window
     /// `after_presented` callbacks.
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     pub(in crate::window) fn apply_wayland_after_presented(&mut self, outcomes: &[(u64, PresentedOutcome)]) {
         if outcomes.is_empty() || self.after_presented.is_empty() {
             return;

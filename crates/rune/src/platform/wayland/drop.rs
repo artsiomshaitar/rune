@@ -10,14 +10,14 @@ pub(crate) mod machine;
 pub(crate) mod text;
 pub(crate) mod uri;
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 pub(crate) mod watch;
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 mod wire;
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 pub(crate) use app_drag::AppDragStep;
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 pub(crate) use wire::{
     ClipboardCmd, ClipboardHold, DropTarget, begin_app_drag, begin_drag,
     dispatch_pending_clipboard, ensure_clipboard_for_event_loop, ensure_clipboard_for_window,
@@ -25,7 +25,7 @@ pub(crate) use wire::{
     install, mark_display_dead, needs_clipboard_wake, owns_clipboard, pump_clipboard,
     send_clipboard, set_feedback, shutdown, sync_app_drag, take, take_app_drag, try_write_focused,
 };
-#[cfg(all(test, unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(test, unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 pub(crate) use wire::{ensure_clipboard_for_display, has_controller, has_watch};
 
 #[cfg(test)]

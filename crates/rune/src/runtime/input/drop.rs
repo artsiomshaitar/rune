@@ -441,7 +441,7 @@ impl RuntimeCore {
     #[inline]
     pub(crate) fn set_has_on_file_drag(&mut self, on: bool) { self.pointer.file_drag.has_window_hook = on; }
 
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn has_drop_targets(&self) -> bool {
         self.pointer.file_drag.has_window_hook || (0..self.tree.nodes.len()).any(|i| {
             !self.subtree_exiting(i)

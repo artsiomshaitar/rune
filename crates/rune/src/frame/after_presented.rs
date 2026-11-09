@@ -209,10 +209,10 @@ impl AfterPresentedQueue {
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub(crate) enum WaitKind {
     /// Waiting for Wayland `wp_presentation_feedback` sequence `seq`.
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     WaylandPresentation(u64),
     /// Waiting for Wayland layer-shell `wl_surface.frame` callback `id` (`Presented(None)`).
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     WaylandFrame(u64),
     /// Waiting for a platform drawable sequence (macOS Metal or Windows DXGI).
     #[cfg_attr(not(any(test, target_os = "macos", target_os = "windows")), allow(dead_code))]
@@ -224,7 +224,7 @@ pub(crate) enum WaitKind {
 /// Chooses the Wayland presentation wait strategy for one committed frame: `wp_presentation`
 /// when available, otherwise `wl_surface.frame`, or `None` (discard immediately) when neither
 /// could be requested.
-#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+#[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
 pub(crate) fn wayland_layer_wait(wp_seq: Option<u64>, wl_frame_id: Option<u64>) -> Option<WaitKind> {
     if let Some(seq) = wp_seq {
         Some(WaitKind::WaylandPresentation(seq))
@@ -240,15 +240,15 @@ enum TrackedWait {
     /// `discarded` event for the superseded commit carries the batch forward rather than firing
     /// `PresentedOutcome::Discarded`, while `presented` on the original sequence still completes
     /// immediately if it already scanned out.
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     WaylandPresentation { seqs: Vec<u64> },
     /// A shown surface's `wp_presentation_feedback` was discarded without a pre-armed
     /// superseding sequence; stays pending until the surface's next commit arms fresh feedback
     /// (or hide/close/surface-loss calls `discard_all`).
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     WaylandPresentationAwaitingCommit,
     /// Waiting for Wayland layer-shell `wl_surface.frame` callback `id` (`Presented(None)`).
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     WaylandFrame(u64),
     /// Waiting for a platform drawable sequence (macOS Metal or Windows DXGI).
     #[cfg_attr(not(any(test, target_os = "macos", target_os = "windows")), allow(dead_code))]
@@ -314,7 +314,7 @@ impl AfterPresentedTracker {
     /// True while any Wayland `wp_presentation` batch is pending (either actively waiting on
     /// in-flight feedback sequences or awaiting the surface's next commit to re-arm feedback).
     #[inline]
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn has_pending_wayland_presentation(&self) -> bool {
         self.in_flight.iter().any(|entry| {
             matches!(
@@ -328,7 +328,7 @@ impl AfterPresentedTracker {
     /// True while at least one Wayland `wp_presentation_feedback` object is currently in flight
     /// for a tracked batch and should be polled on the display connection.
     #[inline]
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn has_in_flight_wayland_presentation(&self) -> bool {
         self.in_flight
             .iter()
@@ -338,7 +338,7 @@ impl AfterPresentedTracker {
     /// Attaches a fresh `wp_presentation_feedback` sequence `seq` from a superseding commit on
     /// the same shown Wayland surface to every pending Wayland presentation batch (both in-flight
     /// and awaiting-next-commit).
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn rearm_wayland_presentation(&mut self, seq: u64) {
         for entry in &mut self.in_flight {
             match &mut entry.wait {
@@ -394,7 +394,7 @@ impl AfterPresentedTracker {
     /// `seq` from matching batches (leaving them waiting on any superseding sequence, or on the
     /// next commit if none was pre-armed) so `PresentedOutcome::Discarded` is reserved for hide,
     /// close, or surface/GPU loss.
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn complete_wayland_presentation(
         &mut self,
         seq: u64,
@@ -432,7 +432,7 @@ impl AfterPresentedTracker {
 
     /// Completes any batch waiting on Wayland layer-shell `wl_surface.frame` callback `frame_id`
     /// with `Presented(None)`.
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn complete_wayland_frame(
         &mut self,
         frame_id: u64,

@@ -162,7 +162,7 @@ pub(crate) fn drawable_size(current: Option<(u32, u32)>, reported: (u32, u32), m
 pub(crate) const ALLOW_NO_VSYNC: bool = cfg!(any(
     target_os = "macos",
     target_os = "windows",
-    all(unix, not(target_os = "ios"), not(target_os = "android")),
+    all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")),
 ));
 
 /// What paces a non-display-link surface's frames for [`crate::SurfaceStats`].

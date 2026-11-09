@@ -92,7 +92,7 @@ impl SurfacePresentationState {
 
     /// Drains ready `(feedback_seq, outcome)` pairs into `out` without conflating `Presented(None)`
     /// and `Discarded`.
-    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(test, all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn drain_outcomes(&mut self, out: &mut Vec<(u64, PresentedOutcome)>) {
         out.extend(self.completed.drain(..));
     }

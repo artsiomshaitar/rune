@@ -2,7 +2,7 @@
 //! windows' and the taskbar's on Windows, its windows' on Linux), so an app needs no platform glue
 //! of its own.
 
-#[cfg(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android"))))]
+#[cfg(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android"))))]
 use std::sync::Mutex;
 
 /// What the app's icon is: the bundle's (or executable's) own, one image, or a light/dark pair
@@ -125,7 +125,7 @@ pub fn set_app_icon_choice(icon: AppIcon) -> Result<(), String> {
         let (small, big) = resize::resize_icon_pair(w, h, image.as_raw(), SMALL, BIG);
         *WINDOWS.lock().unwrap_or_else(|e| e.into_inner()) = Some(WindowsIcon::Pixels { small, big });
     }
-    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
     {
         let bytes = match icon {
             AppIcon::Bundle => {
@@ -141,7 +141,7 @@ pub fn set_app_icon_choice(icon: AppIcon) -> Result<(), String> {
         let image = image::load_from_memory(&bytes).map_err(|e| format!("set_app_icon_choice: {e}"))?.into_rgba8();
         *LINUX.lock().unwrap_or_else(|e| e.into_inner()) = Some(linux_pixels(&image));
     }
-    #[cfg(not(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))))]
+    #[cfg(not(any(target_os = "macos", target_os = "windows", all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))))]
     let _ = icon;
     Ok(())
 }
@@ -201,13 +201,13 @@ pub(crate) fn with_icon(attrs: winit::window::WindowAttributes) -> winit::window
 }
 
 /// Linux: the icon's square RGBA pixels, `LINUX_SIZE` on a side.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 static LINUX: Mutex<Option<Vec<u8>>> = Mutex::new(None);
 /// Linux: one size serves both protocols; the compositor or window manager scales it down.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 const LINUX_SIZE: u32 = 256;
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 fn linux_pixels(image: &image::RgbaImage) -> Vec<u8> {
     let (w, h) = image.dimensions();
     resize::resize_icon_rgba(w, h, image.as_raw(), LINUX_SIZE, LINUX_SIZE)
@@ -215,7 +215,7 @@ fn linux_pixels(image: &image::RgbaImage) -> Vec<u8> {
 
 /// Linux: `attrs` with the app's icon, once `set_app_icon` has one. winit sends it as
 /// `xdg-toplevel-icon-v1` on Wayland (before the window's first commit) and `_NET_WM_ICON` on X11.
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))]
 pub(crate) fn with_icon(attrs: winit::window::WindowAttributes) -> winit::window::WindowAttributes {
     let icon = LINUX.lock().unwrap_or_else(|e| e.into_inner());
     match icon.as_ref() {
