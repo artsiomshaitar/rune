@@ -11,7 +11,7 @@
 #![allow(unsafe_code)]
 
 use super::{
-    assign, material_sync_flag, slots_match_draws_by, visual_effect_config, MaterialDraw,
+    assign, material_sync_flag, slots_match_draws_by, surplus, visual_effect_config, MaterialDraw,
     MaterialSlotState, Mode, PresentFlag, SystemMaterial, MAX_NATIVE_MATERIALS_CAP,
 };
 use rune_motion::NodeId;
@@ -320,15 +320,10 @@ impl Materials {
             slot.shown = None;
             slot.owner = None;
         }
-        // At most one spare view per material: unmounting a few elements needn't keep their views.
-        let mut k = self.slots.len();
-        while k > 0 {
-            k -= 1;
-            let spare = |s: &Slot| s.shown.is_none();
-            if spare(&self.slots[k]) && self.slots[..k].iter().any(|s| spare(s) && s.material == self.slots[k].material) {
-                // SAFETY: removes a view this struct added to the host.
-                unsafe { let _: () = msg_send![&*self.slots.remove(k).view, removeFromSuperview]; }
-            }
+        let views: Vec<_> = self.slots.iter().map(|s| (s.material, s.shown.is_none())).collect();
+        for k in surplus(&views) {
+            // SAFETY: removes a view this struct added to the host.
+            unsafe { let _: () = msg_send![&*self.slots.remove(k).view, removeFromSuperview]; }
         }
     }
 

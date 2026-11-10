@@ -37,6 +37,8 @@ members = [
     "examples/ios-hello",
     "examples/launch-floor",
     "examples/tvos-hello",
+    "examples/tvos-video",
+    "examples/tvos-video",
     "examples/web-hello",
     "examples/web-showcase",
     "examples/fetch",

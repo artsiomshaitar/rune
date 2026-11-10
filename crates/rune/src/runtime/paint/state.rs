@@ -356,7 +356,7 @@ impl PaintState {
         changed
     }
 
-    #[cfg(any(test, target_os = "macos"))]
+    #[cfg_attr(not(any(test, target_vendor = "apple", target_os = "android")), allow(dead_code))]
     #[inline]
     pub(crate) fn native_materials(&self) -> bool {
         self.native_materials
@@ -434,7 +434,7 @@ impl PaintState {
         &mut self.keep
     }
 
-    #[cfg(any(test, target_os = "macos"))]
+    #[cfg_attr(not(any(test, target_vendor = "apple", target_os = "android")), allow(dead_code))]
     #[inline]
     pub(crate) fn set_native_materials(&mut self, native: bool) {
         self.native_materials = native;

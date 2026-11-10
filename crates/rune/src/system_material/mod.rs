@@ -1,11 +1,16 @@
 //! System backdrop materials (`El::system_material`): the platform blurs what is behind the
 //! window under an element's rounded rect. On macOS a native view per material sits under the
 //! transparent Metal layer and moves in the same Core Animation transaction as the drawable,
-//! so the material, Rune's shadow and the content on top present together. Everywhere else,
-//! in opaque windows and in headless renders, the element's fill (or a neutral tint) stands in.
+//! so the material, Rune's shadow and the content on top present together. On tvOS the same
+//! holds for a `UIVisualEffectView` under an app's layer while it is transparent (an underlay
+//! is set), and there the view also follows the element's clips, soft ones included. Everywhere
+//! else, in opaque windows and in headless renders, the element's fill (or a neutral tint)
+//! stands in.
 
 #[cfg(target_os = "macos")]
 pub(crate) mod macos;
+#[cfg(target_os = "tvos")]
+pub(crate) mod uikit;
 #[cfg(any(test, all(target_os = "windows", feature = "windows-system-material")))]
 pub(crate) mod windows;
 #[cfg(test)]
@@ -46,10 +51,11 @@ use rune_motion::NodeId;
 #[non_exhaustive]
 pub enum SystemMaterial {
     /// Liquid Glass (`NSGlassEffectView`, regular style) on macOS 26 and later; the popover
-    /// material on earlier macOS.
+    /// material on earlier macOS. On tvOS, `UIGlassEffect` (regular) from tvOS 26, and the
+    /// regular blur before it.
     Glass,
     /// The popover vibrancy material (`NSVisualEffectView`, `.popover`, behind window, always
-    /// active).
+    /// active). On tvOS, the regular `UIBlurEffect`, as `Sidebar` is there.
     Popover,
     /// The sidebar vibrancy material (`NSVisualEffectView`, `.sidebar`, behind window,
     /// following the window's active state: vibrant while active and flat when inactive,
@@ -244,7 +250,21 @@ pub struct MaterialDraw {
     pub opacity: f32,
     /// Per-element appearance overrides set by [`El::system_material_with`](crate::El::system_material_with).
     pub(crate) params: MaterialParams,
+    /// The clip on the element from its ancestors (x0, y0, x1, y1), and its soft edges: the fade
+    /// widths (left, top, right, bottom; negative for a linear ramp) and where each ramp starts.
+    pub(crate) clip: [f32; 4],
+    pub(crate) fade: [f32; 4],
+    pub(crate) fade_origin: [f32; 4],
 }
+
+/// Alpha along one axis of a native view, as gradient stops: the location, from 0 at the view's
+/// start to 1 at its end, and the alpha there. Two stops at one location are a hard edge.
+#[cfg_attr(not(any(test, target_os = "tvos")), allow(dead_code))]
+pub(crate) type Stops = Vec<[f64; 2]>;
+
+/// How many straight pieces a smoothstep ramp becomes in a gradient; a linear one needs one.
+#[cfg_attr(not(any(test, target_os = "tvos")), allow(dead_code))]
+const RAMP_PIECES: usize = 8;
 
 impl MaterialDraw {
     /// The element's frame (x, y, width, height from the window's top left) and corner radius
@@ -258,6 +278,70 @@ impl MaterialDraw {
     /// [`El::system_material_with`](crate::El::system_material_with), or [`MaterialParams::new`]
     /// when built with [`El::system_material`](crate::El::system_material).
     pub const fn params(&self) -> MaterialParams { self.params }
+
+    /// What of the view its clip shows, across (x) and down (y), as a mask's gradient stops:
+    /// `None` for an axis the clip leaves whole. Rounded clips count as their rectangle.
+    #[cfg_attr(not(any(test, target_os = "tvos")), allow(dead_code))]
+    pub(crate) fn mask(&self) -> (Option<Stops>, Option<Stops>) {
+        let axis = |e: usize| {
+            let (lo, len) = (self.rect[e], self.rect[e + 2]);
+            stops(lo, len, [self.clip[e], self.clip[e + 2]], [self.fade[e], self.fade[e + 2]], [self.fade_origin[e], self.fade_origin[e + 2]])
+        };
+        (axis(0), axis(1))
+    }
+
+    /// The mask a native view takes where its own alpha can't fade it (UIKit's effect views):
+    /// `mask` with the opacity folded into the stops down the view. `None` when it shows whole.
+    #[cfg_attr(not(any(test, target_os = "tvos")), allow(dead_code))]
+    pub(crate) fn faded_mask(&self) -> Option<(Option<Stops>, Stops)> {
+        let (across, down) = self.mask();
+        let opacity = f64::from(self.opacity.clamp(0.0, 1.0));
+        (across.is_some() || down.is_some() || opacity < 1.0).then(|| {
+            let down = down.unwrap_or_else(|| vec![[0.0, 1.0], [1.0, 1.0]]);
+            (across, down.into_iter().map(|[at, a]| [at, a * opacity]).collect())
+        })
+    }
+}
+
+/// One axis of `MaterialDraw::mask`: a view from `lo` over `len`, cut hard outside `clip` and
+/// ramping in over `fade` from each `origin`, as `clip.wgsl` draws a soft clip.
+#[cfg_attr(not(any(test, target_os = "tvos")), allow(dead_code))]
+fn stops(lo: f32, len: f32, clip: [f32; 2], fade: [f32; 2], origin: [f32; 2]) -> Option<Stops> {
+    if len <= 0.0 { return None; }
+    let hi = lo + len;
+    let ramp = |d: f32, w: f32| {
+        if w == 0.0 { return 1.0; }
+        let x = (d / w.abs()).clamp(0.0, 1.0);
+        if w < 0.0 { x } else { x * x * (3.0 - 2.0 * x) }
+    };
+    let alpha = |p: f32| if p < clip[0] || p > clip[1] { 0.0 } else { ramp(p - origin[0], fade[0]) * ramp(origin[1] - p, fade[1]) };
+    let mut at = vec![lo, hi, clip[0], clip[1]];
+    for (o, w, sign) in [(origin[0], fade[0], 1.0), (origin[1], fade[1], -1.0)] {
+        let pieces = if w < 0.0 { 1 } else { RAMP_PIECES };
+        if w != 0.0 { at.extend((0..=pieces).map(|k| o + sign * w.abs() * k as f32 / pieces as f32)); }
+    }
+    at.retain(|p| (lo..=hi).contains(p));
+    at.sort_by(f32::total_cmp);
+    at.dedup_by(|a, b| (*a - *b).abs() < 1e-3);
+    const EPS: f32 = 1e-3;
+    let mut out = Stops::new();
+    for p in at {
+        let loc = f64::from((p - lo) / len);
+        let (before, after) = (alpha(p - EPS), alpha(p + EPS));
+        if p > lo { out.push([loc, f64::from(before)]); }
+        if p < hi && (p == lo || (after - before).abs() > 1e-4) { out.push([loc, f64::from(after)]); }
+    }
+    out.iter().any(|s| s[1] < 0.999).then_some(out)
+}
+
+/// A shell's native material views, which an embedded host moves around each present.
+#[cfg_attr(not(target_os = "tvos"), allow(dead_code))]
+pub(crate) trait NativeHost {
+    /// This frame's draws, before the drawable is acquired: the drawable presents in the views'
+    /// transaction only when the layer said so as it was acquired.
+    fn acquire(&mut self, draws: &[MaterialDraw]);
+    /// Presents the frame (`present`) with the views matching `draws`.
+    fn present(&mut self, draws: &[MaterialDraw], scale: f32, present: &mut dyn FnMut());
 }
 
 /// One presented frame's [`MaterialDraw`]s and the window scale they are measured at, as
@@ -330,7 +414,7 @@ pub(crate) fn announce(hook: &mut Option<OnMaterials>, rt: &crate::runtime::Runt
 /// Which existing view each draw takes: the view that showed the same element, else a free view
 /// of the same material, else none (the caller makes one). `views` holds each view's material
 /// and the element it showed last; `draws` each draw's material and element.
-#[cfg_attr(not(any(test, target_os = "macos", all(target_os = "windows", feature = "windows-system-material"))), allow(dead_code))]
+#[cfg_attr(not(any(test, target_os = "macos", target_os = "tvos", all(target_os = "windows", feature = "windows-system-material"))), allow(dead_code))]
 pub(crate) fn assign(views: &[(SystemMaterial, Option<NodeId>)], draws: &[(SystemMaterial, NodeId)]) -> Vec<Option<usize>> {
     let mut taken = vec![false; views.len()];
     let mut out = vec![None; draws.len()];
@@ -434,6 +518,13 @@ pub(crate) fn material_sync_flag(changed: bool, static_frames: &mut u8) -> Optio
     }
 }
 
+/// The views to remove, last first, from views of these materials, `true` where spare: all but
+/// the first spare of each material, so unmounting a few elements needn't keep their views.
+#[cfg_attr(not(any(test, target_os = "macos", target_os = "tvos")), allow(dead_code))]
+pub(crate) fn surplus(views: &[(SystemMaterial, bool)]) -> Vec<usize> {
+    (0..views.len()).rev().filter(|&k| views[k].1 && views[..k].iter().any(|&(m, spare)| spare && m == views[k].0)).collect()
+}
+
 /// The Metal layer's `presentsWithTransaction`, which native materials, a moving window frame,
 /// a live resize, and a newly created window's order-in launch frame all need. One owner, so none
 /// turns it off under another.
@@ -520,7 +611,7 @@ impl Mode {
         }
     }
 
-    #[cfg_attr(not(any(target_os = "macos", all(target_os = "windows", feature = "windows-system-material"), all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "macos", target_os = "tvos", all(target_os = "windows", feature = "windows-system-material"), all(unix, not(target_os = "ios"), not(target_os = "tvos"), not(target_os = "android")))), allow(dead_code))]
     pub(crate) fn from_env() -> Mode {
         Mode::parse(rune_core::env::var("RUNE_SYSTEM_MATERIAL").as_deref())
     }

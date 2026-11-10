@@ -40,9 +40,8 @@ pub enum Button {
 }
 
 impl Button {
-    /// The key this button sends: arrows as arrows, Select as Space, Menu as Escape and the
-    /// page buttons as Page Up and Page Down. Play/Pause sends none yet; the shell leaves it to
-    /// the system.
+    /// The key this button sends: arrows as arrows, Select as Space, Menu as Escape, the page
+    /// buttons as Page Up and Page Down, and Play/Pause as [`MediaKey::PlayPause`](crate::MediaKey::PlayPause).
     pub fn key(self) -> Option<Key> {
         Some(match self {
             Self::Up => Key::Up,
@@ -53,7 +52,7 @@ impl Button {
             Self::Menu => Key::Escape,
             Self::PageUp => Key::PageUp,
             Self::PageDown => Key::PageDown,
-            Self::PlayPause => return None,
+            Self::PlayPause => Key::Media(crate::MediaKey::PlayPause),
         })
     }
 
@@ -215,6 +214,8 @@ pub(crate) struct Feed {
 impl Feed {
     pub(crate) fn input<S: 'static>(&mut self, rt: &mut crate::Runtime<S>, input: Input, now: f64) {
         rt.core_mut().remote_drives_focus();
+        // The remote's Play/Pause belongs to the app, so `Key::Media` reaches it unasked.
+        rt.core_mut().set_media_keys(true);
         for effect in self.remote.step(input, now) {
             match effect {
                 Effect::Key(ev) => rt.key(ev),

@@ -291,6 +291,7 @@ fn theme_and_material_changes_update_visual_once_and_idle_frames_emit_zero_calls
         continuous: false,
         opacity: 1.0,
         params: crate::MaterialParams::new(),
+        clip: crate::render::NO_CLIP, fade: [0.0; 4], fade_origin: crate::render::NO_CLIP,
     };
     // Initial dark Popover frame: 1 update + 1 commit.
     assert!(ctrl.present(&[popover], true, &mut seam, || {}));
@@ -573,6 +574,7 @@ fn material_params_change_updates_visual_once_and_idle_stays_silent() {
         continuous: true,
         opacity: 1.0,
         params: MaterialParams::new().luminosity_opacity(0.65).saturation(1.6),
+        clip: crate::render::NO_CLIP, fade: [0.0; 4], fade_origin: crate::render::NO_CLIP,
     };
     assert!(ctrl.present(&[base_draw], true, &mut seam, || {}));
     assert_eq!(seam.updates.len(), 1);

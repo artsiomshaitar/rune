@@ -213,3 +213,82 @@ fn layer_host_configured_and_detach_reattach_preserve_state_and_blend_mode() {
     drop(layer1);
 }
 
+#[derive(Default)]
+struct Views {
+    acquired: Vec<usize>,
+    presented: Vec<usize>,
+}
+
+impl crate::system_material::NativeHost for Views {
+    fn acquire(&mut self, draws: &[crate::system_material::MaterialDraw]) {
+        self.acquired.push(draws.len());
+    }
+    fn present(&mut self, draws: &[crate::system_material::MaterialDraw], _: f32, present: &mut dyn FnMut()) {
+        self.presented.push(draws.len());
+        present();
+        present();
+    }
+}
+
+#[test]
+fn native_materials_reach_the_shell_around_the_present() {
+    use crate::{Color, SystemMaterial, el};
+    // SAFETY: `CAMetalLayer` is a QuartzCore class whose `+new` returns a retained instance.
+    let layer: Retained<AnyObject> = unsafe { msg_send![AnyClass::get(c"CAMetalLayer").expect("QuartzCore"), new] };
+    let view = |_: &(), _: &mut Cx<()>| -> El {
+        col().w_full().h_full().child(el().size(60.0, 40.0).fill(Color::WHITE).system_material(SystemMaterial::Popover))
+    };
+    let spec = AppSpec::new("embed-materials", (120.0, 80.0), || (), view);
+    // SAFETY: `layer` is a valid retained `CAMetalLayer` owned by this test and outlives `host`.
+    let host = unsafe {
+        LayerHost::from_core_animation_layer(Retained::as_ptr(&layer) as *mut std::ffi::c_void, &spec, (), (120.0, 80.0), 2.0, true, Arc::new(|| {}))
+    };
+    let Ok(mut host) = host else { return };
+    let mut views = Views::default();
+    let out = host.frame_with(Some(&mut views));
+    assert!(out.drew && !out.blank, "without native views the element paints its fill");
+    assert_eq!((views.acquired.as_slice(), views.presented.as_slice()), (&[0][..], &[0][..]));
+
+    host.set_native_materials(true);
+    let out = host.frame_with(Some(&mut views));
+    assert!(out.drew && out.blank, "over a native view the fill goes");
+    assert_eq!((views.acquired.as_slice(), views.presented.as_slice()), (&[0, 1][..], &[0, 1][..]));
+
+    host.set_native_materials(false);
+    host.frame_with(Some(&mut views));
+    assert_eq!(views.presented.last(), Some(&0), "turned off, the shell is told to hide its views");
+}
+
+#[test]
+fn a_transparent_host_clears_to_nothing_and_says_when_it_drew_nothing() {
+    use crate::Color;
+    // SAFETY: `CAMetalLayer` is a QuartzCore class whose `+new` returns a retained instance.
+    let layer: Retained<AnyObject> = unsafe { msg_send![AnyClass::get(c"CAMetalLayer").expect("QuartzCore"), new] };
+    // SAFETY: `isOpaque` is a `CALayer` getter.
+    let opaque = |layer: &AnyObject| -> bool { unsafe { msg_send![layer, isOpaque] } };
+    let view = |filled: &bool, _: &mut Cx<bool>| -> El {
+        let root = col().w_full().h_full();
+        if *filled { root.fill(Color::BLACK) } else { root }
+    };
+    let spec = AppSpec::new("embed-transparent", (120.0, 80.0), || true, view);
+    // SAFETY: `layer` is a valid retained `CAMetalLayer` owned by this test and outlives `host`.
+    let host = unsafe {
+        LayerHost::from_core_animation_layer(Retained::as_ptr(&layer) as *mut std::ffi::c_void, &spec, true, (120.0, 80.0), 2.0, true, Arc::new(|| {}))
+    };
+    let Ok(mut host) = host else { return };
+    let out = host.frame();
+    assert!(out.drew && out.blank, "an opaque host clears to the root's fill and skips painting it");
+    assert!(opaque(&layer));
+    assert_eq!(host.runtime().clear_color()[3], 1.0);
+
+    assert!(host.set_transparent(true));
+    assert!(!opaque(&layer));
+    assert_eq!(host.runtime().clear_color(), [0.0; 4]);
+    assert!(!host.frame().blank, "the root's fill paints over a transparent clear");
+    host.runtime_mut().update(|filled, tx| { *filled = false; tx.instant() });
+    assert!(host.frame().blank, "an unfilled root draws nothing");
+
+    assert!(host.set_transparent(false));
+    assert!(opaque(&layer));
+    assert_eq!(host.runtime().clear_color()[3], 1.0);
+}
