@@ -19,6 +19,7 @@ use crate::frame::clock::FrameClock;
 use crate::frame::host_step::{self, Acquire};
 use crate::platform::embed_frame::{self, EmbedSurface, EmbedSurfaceEvent, EmbedSurfaceHealth, FrameSummary};
 use crate::remote::{self, Feed};
+use crate::system_material::NativeHost;
 use crate::render::{Gpu, Renderer};
 use crate::runtime::{AppDriver, Env, Runtime, RuntimeCore, Waker};
 use crate::time::Instant;
@@ -114,6 +115,9 @@ pub struct EmbedFrame {
     pub wake_after_secs: Option<f64>,
     /// CPU time spent stepping layout/motion and encoding GPU work, in microseconds.
     pub cpu_us: u64,
+    /// The frame drew nothing over its clear colour: no element and no compositor. On a
+    /// transparent host ([`LayerHost::set_transparent`]) that is a wholly clear layer.
+    pub blank: bool,
 }
 
 const _: fn() = || {
@@ -128,6 +132,7 @@ impl From<FrameSummary> for EmbedFrame {
             animating: s.animating,
             wake_after_secs: s.wake_after_secs,
             cpu_us: s.cpu_us,
+            blank: false,
         }
     }
 }
@@ -318,6 +323,22 @@ impl LayerHostCore {
         }
     }
 
+    /// See [`LayerHost::set_transparent`].
+    fn set_transparent(&mut self, rt: &mut RuntimeCore, on: bool) -> bool {
+        let Some(attached) = &mut self.surface else { return !on };
+        let translucent = crate::render::translucency::mode(&attached.surface, &self.gpu.adapter);
+        let mode = translucent.filter(|_| on).unwrap_or(wgpu::CompositeAlphaMode::Opaque);
+        if attached.config.alpha_mode != mode {
+            attached.config.alpha_mode = mode;
+            if let Err(error) = crate::window::configure(&attached.surface, &self.gpu, &attached.config) {
+                eprintln!("rune: embedded layer surface refused its alpha mode: {error}");
+            }
+        }
+        rt.transparent = mode != wgpu::CompositeAlphaMode::Opaque;
+        rt.invalidate();
+        !on || translucent.is_some()
+    }
+
     fn reblend(&mut self, rt: &mut RuntimeCore) -> bool {
         let Some(attached) = &mut self.surface else {
             return false;
@@ -480,6 +501,26 @@ impl<S: 'static> LayerHost<S> {
         self
     }
 
+    /// Clears each frame to transparent instead of the app root's fill, and makes the layer
+    /// non-opaque, so whatever lies beneath it shows wherever nothing is drawn: a native video
+    /// layer under the controls drawn over it. A fill on the app root still paints, so the app
+    /// leaves it off while it wants to see through. Off again, the layer is opaque and clears to
+    /// the root's fill. Returns whether the layer can composite translucent pixels at all.
+    pub fn set_transparent(&mut self, on: bool) -> bool {
+        self.core.set_transparent(self.rt.core_mut(), on)
+    }
+
+    /// Lets elements marked `El::system_material` leave their interior to native views, which
+    /// the shell places from each frame's draws ([`LayerHost::frame_with`]).
+    #[cfg_attr(not(any(test, target_os = "tvos")), allow(dead_code))]
+    pub(crate) fn set_native_materials(&mut self, on: bool) {
+        let rt = self.rt.core_mut();
+        if rt.paint.native_materials() != on {
+            rt.paint.set_native_materials(on);
+            rt.invalidate();
+        }
+    }
+
     pub fn runtime(&self) -> &Runtime<S> {
         &self.rt
     }
@@ -520,11 +561,20 @@ impl<S: 'static> LayerHost<S> {
     /// Steps animations and layout to `Instant::now()` and presents one frame, following the
     /// shared [`crate::frame::host_step`] order. Returns `drew: false` when suspended or detached.
     pub fn frame(&mut self) -> EmbedFrame {
+        self.frame_with(None)
+    }
+
+    /// [`LayerHost::frame`], presenting with `materials` moved to this frame's material elements.
+    pub(crate) fn frame_with(&mut self, materials: Option<&mut dyn NativeHost>) -> EmbedFrame {
         #[cfg(target_os = "ios")]
         self.rt.set_system_text_scale(crate::platform::text_scale::cached());
         let now = self.seconds();
         self.remote.poll(&mut self.rt, now);
-        let mut out: EmbedFrame = embed_frame::run_embed_frame(self).into();
+        let mut out: EmbedFrame = match materials {
+            Some(native) => embed_frame::run_embed_frame(&mut WithNative { host: self, native }).into(),
+            None => embed_frame::run_embed_frame(self).into(),
+        };
+        out.blank = self.compositor.is_none() && self.rt.core().instances.is_empty();
         let remote_after = self.remote.wake_at().map(|due| (due - self.seconds()).max(0.0));
         out.wake_after_secs = match (out.wake_after_secs, remote_after) {
             (Some(a), Some(b)) => Some(a.min(b)),
@@ -580,6 +630,55 @@ impl<S: 'static> EmbedSurface for LayerHost<S> {
     fn with_driver<R>(&mut self, f: impl FnOnce(&mut FrameClock, &mut RuntimeCore, &mut dyn AppDriver) -> R) -> R {
         let (rt, mut app) = self.rt.split_mut();
         f(&mut self.core.clock, rt, &mut app)
+    }
+}
+
+/// A [`LayerHost`] presenting with a shell's native material views moved in step.
+struct WithNative<'a, S: 'static> {
+    host: &'a mut LayerHost<S>,
+    native: &'a mut dyn NativeHost,
+}
+
+impl<S: 'static> WithNative<'_, S> {
+    fn draws(&self) -> &[crate::system_material::MaterialDraw] {
+        let rt = self.host.rt.core();
+        if rt.paint.native_materials() { rt.paint.materials() } else { &[] }
+    }
+}
+
+impl<S: 'static> EmbedSurface for WithNative<'_, S> {
+    type Drawable = wgpu::SurfaceTexture;
+    type Prepared = PreparedEmbedFrame;
+
+    fn suspended(&self) -> bool { self.host.suspended() }
+    fn surface_health_mut(&mut self) -> &mut EmbedSurfaceHealth { self.host.surface_health_mut() }
+    fn renderer_srgb_blend(&self) -> bool { self.host.renderer_srgb_blend() }
+    fn rt_srgb_blend(&self) -> bool { self.host.rt_srgb_blend() }
+    fn reblend(&mut self) -> bool { self.host.reblend() }
+    fn acquire(&mut self) -> Acquire<wgpu::SurfaceTexture> {
+        let draws = self.draws().to_vec();
+        self.native.acquire(&draws);
+        self.host.acquire()
+    }
+    fn prepare(&mut self, drawable: wgpu::SurfaceTexture) -> PreparedEmbedFrame { self.host.prepare(drawable) }
+    fn compositor_animating(&self) -> bool { self.host.compositor_animating() }
+    fn render(&mut self, prepared: &mut PreparedEmbedFrame, dt: f64, update_ms: f64) -> bool {
+        self.host.render(prepared, dt, update_ms)
+    }
+    fn submit_and_present(&mut self, prepared: PreparedEmbedFrame) -> Instant {
+        let draws = self.draws().to_vec();
+        let scale = self.host.rt.core().window_scale();
+        let mut presented = None;
+        let mut prepared = Some(prepared);
+        let host = &mut *self.host;
+        self.native.present(&draws, scale, &mut || {
+            if let Some(p) = prepared.take() { presented = Some(host.submit_and_present(p)); }
+        });
+        presented.unwrap_or_else(|| self.host.submit_and_present(prepared.take().expect("presented or still held")))
+    }
+    fn clock_and_rt_mut(&mut self) -> (&mut FrameClock, &mut RuntimeCore) { self.host.clock_and_rt_mut() }
+    fn with_driver<R>(&mut self, f: impl FnOnce(&mut FrameClock, &mut RuntimeCore, &mut dyn AppDriver) -> R) -> R {
+        self.host.with_driver(f)
     }
 }
 
@@ -751,5 +850,85 @@ mod tests {
         assert!(wake > 0.0 && wake <= REPEAT_DELAY, "{wake}");
         host.remote(Input::Release(Button::Down));
         assert_eq!(host.frame().wake_after_secs, None, "released: nothing to wake for");
+    }
+
+    #[derive(Default)]
+    struct Views {
+        acquired: Vec<usize>,
+        presented: Vec<usize>,
+    }
+
+    impl crate::system_material::NativeHost for Views {
+        fn acquire(&mut self, draws: &[crate::system_material::MaterialDraw]) {
+            self.acquired.push(draws.len());
+        }
+        fn present(&mut self, draws: &[crate::system_material::MaterialDraw], _: f32, present: &mut dyn FnMut()) {
+            self.presented.push(draws.len());
+            present();
+            present();
+        }
+    }
+
+    #[test]
+    fn native_materials_reach_the_shell_around_the_present() {
+        use crate::{Color, SystemMaterial, el};
+        // SAFETY: `CAMetalLayer` is a QuartzCore class whose `+new` returns a retained instance.
+        let layer: Retained<AnyObject> = unsafe { msg_send![AnyClass::get(c"CAMetalLayer").expect("QuartzCore"), new] };
+        let view = |_: &(), _: &mut Cx<()>| -> El {
+            col().w_full().h_full().child(el().size(60.0, 40.0).fill(Color::WHITE).system_material(SystemMaterial::Popover))
+        };
+        let spec = AppSpec::new("embed-materials", (120.0, 80.0), || (), view);
+        // SAFETY: `layer` is a valid retained `CAMetalLayer` owned by this test and outlives `host`.
+        let host = unsafe {
+            LayerHost::from_core_animation_layer(Retained::as_ptr(&layer) as *mut std::ffi::c_void, &spec, (), (120.0, 80.0), 2.0, true, Arc::new(|| {}))
+        };
+        let Ok(mut host) = host else { return };
+        let mut views = Views::default();
+        let out = host.frame_with(Some(&mut views));
+        assert!(out.drew && !out.blank, "without native views the element paints its fill");
+        assert_eq!((views.acquired.as_slice(), views.presented.as_slice()), (&[0][..], &[0][..]));
+
+        host.set_native_materials(true);
+        let out = host.frame_with(Some(&mut views));
+        assert!(out.drew && out.blank, "over a native view the fill goes");
+        assert_eq!((views.acquired.as_slice(), views.presented.as_slice()), (&[0, 1][..], &[0, 1][..]));
+
+        host.set_native_materials(false);
+        host.frame_with(Some(&mut views));
+        assert_eq!(views.presented.last(), Some(&0), "turned off, the shell is told to hide its views");
+    }
+
+    #[test]
+    fn a_transparent_host_clears_to_nothing_and_says_when_it_drew_nothing() {
+        use crate::Color;
+        // SAFETY: `CAMetalLayer` is a QuartzCore class whose `+new` returns a retained instance.
+        let layer: Retained<AnyObject> = unsafe { msg_send![AnyClass::get(c"CAMetalLayer").expect("QuartzCore"), new] };
+        // SAFETY: `isOpaque` is a `CALayer` getter.
+        let opaque = |layer: &AnyObject| -> bool { unsafe { msg_send![layer, isOpaque] } };
+        let view = |filled: &bool, _: &mut Cx<bool>| -> El {
+            let root = col().w_full().h_full();
+            if *filled { root.fill(Color::BLACK) } else { root }
+        };
+        let spec = AppSpec::new("embed-transparent", (120.0, 80.0), || true, view);
+        // SAFETY: `layer` is a valid retained `CAMetalLayer` owned by this test and outlives `host`.
+        let host = unsafe {
+            LayerHost::from_core_animation_layer(Retained::as_ptr(&layer) as *mut std::ffi::c_void, &spec, true, (120.0, 80.0), 2.0, true, Arc::new(|| {}))
+        };
+        let Ok(mut host) = host else { return };
+        let out = host.frame();
+        assert!(out.drew && out.blank, "an opaque host clears to the root's fill and skips painting it");
+        assert!(opaque(&layer));
+        assert_eq!(host.runtime().clear_color()[3], 1.0);
+
+        assert!(host.set_transparent(true));
+        assert!(!opaque(&layer));
+        assert_eq!(host.runtime().clear_color(), [0.0; 4]);
+        assert!(!host.frame().blank, "the root's fill paints over a transparent clear");
+        host.runtime_mut().update(|filled, tx| { *filled = false; tx.instant() });
+        assert!(host.frame().blank, "an unfilled root draws nothing");
+
+        assert!(host.set_transparent(false));
+        assert!(opaque(&layer));
+        assert_eq!(host.runtime().clear_color()[3], 1.0);
     }
 }

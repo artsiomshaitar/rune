@@ -20,7 +20,7 @@ fn base_inputs() -> MaterialInputs {
 }
 
 fn draw(id: u64, material: SystemMaterial, rect: [f32; 4], radius: f32, opacity: f32) -> MaterialDraw {
-    MaterialDraw { id: NodeId(id), material, rect, radius, continuous: false, opacity, params: MaterialParams::new() }
+    MaterialDraw { id: NodeId(id), material, rect, radius, continuous: false, opacity, params: MaterialParams::new(), clip: crate::render::NO_CLIP, fade: [0.0; 4], fade_origin: crate::render::NO_CLIP }
 }
 
 #[derive(Clone, Debug, PartialEq)]

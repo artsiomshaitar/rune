@@ -26,6 +26,8 @@ pub(super) struct NodePaint<'a> {
     pub(super) clip: [f32; 4],
     pub(super) fade: [f32; 4],
     pub(super) fade_origin: [f32; 4],
+    /// The clip and soft edges from ancestors that a native material view follows (`hit_clip`).
+    pub(super) material_clip: ([f32; 4], [f32; 4], [f32; 4]),
     pub(super) vp: [f32; 4],
     pub(super) pressed: f32,
     pub(super) press_to: Option<Color>,
@@ -59,7 +61,7 @@ impl RuntimeCore {
         let NodePaint {
             i, s, now, pinh, pcold, r, r_exact, raw_edges, shape: (snaps, origin_pt, shape_size),
             radii, w, h, sc, o, effective_opacity, base_opacity, draw, m, clip, fade, fade_origin,
-            vp, pressed, press_to, loop_value, blur_hole, effect_emitted, cover, scale_motion,
+            material_clip, vp, pressed, press_to, loop_value, blur_hole, effect_emitted, cover, scale_motion,
             snap_rest, next, default_ring, primitive_start, mark, isolate, in_cache, skip_paint,
             loop_vis, gliding, turn_index, caret, video_clock, sel_ranges, mark_ranges,
             video_signature, glyph_count,
@@ -85,6 +87,7 @@ impl RuntimeCore {
                     let draw = crate::system_material::MaterialDraw {
                         id: n.id, material, rect: [r[0], r[1], w, h], radius, continuous,
                         opacity: material_opacity, params,
+                        clip: material_clip.0, fade: material_clip.1, fade_origin: material_clip.2,
                     };
                     self.paint.materials.push(draw);
                     let hole_r = if continuous { -radius } else { radius };

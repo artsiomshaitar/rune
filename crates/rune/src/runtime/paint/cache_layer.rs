@@ -381,6 +381,10 @@ impl state::PaintState {
                             continuous: m.continuous,
                             opacity,
                             params: m.params,
+                            // A replayed raster keeps no clip of its own; the native view shows whole.
+                            clip: crate::render::NO_CLIP,
+                            fade: [0.0; 4],
+                            fade_origin: crate::render::NO_CLIP,
                         };
                         self.materials.push(replayed);
                         #[cfg(any(test, all(target_os = "windows", feature = "windows-system-material")))]

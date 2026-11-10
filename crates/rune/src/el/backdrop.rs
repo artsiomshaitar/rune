@@ -23,6 +23,10 @@ impl El {
     /// - **macOS**: native in transparent windows (`NSGlassEffectView` / `NSVisualEffectView`).
     ///   The native view sits behind the element, replaces its fill, ignores ancestor clips, and
     ///   punches a hole inside the node's outer shadows.
+    /// - **tvOS**: native while an underlay is set (`rune::tvos::set_underlay`), where a
+    ///   `UIVisualEffectView` (or `UIGlassEffect`) blurs that underlay. It replaces the fill and,
+    ///   unlike macOS, follows ancestor clips, soft edges included, with a rounded clip taken as
+    ///   its rectangle.
     /// - **Windows 11 Build 22000+**: opt-in behind the off-by-default `windows-system-material`
     ///   Cargo feature on transparent DirectComposition hardware-GPU windows and overlays when the
     ///   system permits effects (Transparency effects enabled, Battery/Energy Saver off,
