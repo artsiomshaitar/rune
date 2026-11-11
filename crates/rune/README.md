@@ -229,8 +229,8 @@ layout width unless `.border_layout()` is set.
 
 Parley shapes and wraps text (two-tier shape + line-break cache so width resizes re-break without
 reshaping). Default `FontSmoothing` is `On` (CoreGraphics pipeline port with ppem-dependent
-subpixel steps and dilation) on macOS and Mac browsers, and `WindfoilChromium` (GPU outline box
-coverage with Skia text gamma) elsewhere; `Off`, `DirectWrite`, `Windfoil`, `Slug`, `HintedGpu`,
+subpixel steps and dilation) on macOS and Mac browsers, `Off` (coverage as is, no text gamma)
+on tvOS, and `WindfoilChromium` (GPU outline box coverage with Skia text gamma) elsewhere; `Off`, `DirectWrite`, `Windfoil`, `Slug`, `HintedGpu`,
 `Hinted`, `WindfoilRgb`, and `ClearType` are selectable via `App::font_smoothing` or
 `Tx::set_font_smoothing`.
 
