@@ -474,6 +474,21 @@ impl RuntimeCore {
                 pcold.fade = [0.0; 4];
                 pcold.fade_origin = NO_CLIP;
             }
+            // `El::pixel_snap(false)` moved by its own offset: what it and its subtree hold drifts
+            // with it (`InhCold::snap_drift`). Not inside a turn, which draws upright.
+            let drift = if turn_index == 0 && snap_disabled && !lift {
+                let o = self.scene.get(n.id, prop::OFFSET).unwrap_or(rune_motion::Vec2::ZERO);
+                [pcold.snap_drift[0] + o.x * pinh.scale * s, pcold.snap_drift[1] + o.y * pinh.scale * s]
+            } else {
+                [0.0; 2]
+            };
+            // Where its box's top left rests once its scale lands (the nearest still ancestor's
+            // transform), undrifted, on the grid as it draws there: text whose scale moves lays
+            // out from there, so it lands on the pens it rests on.
+            let rest_at: [f32; 2] = {
+                let (k, from, to) = pcold.still;
+                core::array::from_fn(|a| snap_px(to[a] + (raw_edges[a] - from[a]) * k - drift[a] / s))
+            };
             // Where the node shows on screen, upright: the turned box's bounds.
             let mut screen_r = [r_exact[0], r_exact[1], r_exact[2].max(r_exact[0]), r_exact[3].max(r_exact[1])];
             if let Some(t) = node_turn { screen_r = t.bbox(screen_r); }
@@ -617,6 +632,8 @@ impl RuntimeCore {
                     snap_rest: snap_rest.as_ref(),
                     next, default_ring, primitive_start, mark, isolate, in_cache, skip_paint,
                     loop_vis, gliding, turn_index,
+                    drift: if cover.is_none() { drift } else { [0.0; 2] },
+                    rest_at,
                     // An inactive window's field keeps its focus and its IME area but draws no
                     // caret, as a native field and a browser's: keys go to another window.
                     caret: input_caret.map(|(caret, _)| caret).filter(|_| self.host.window_focused != Some(false)),
@@ -755,6 +772,7 @@ impl RuntimeCore {
             next_cold.scale_target = if cover.is_some() { scale } else { scale_target };
             next_cold.press_off_by = if cover.is_some() { [0.0; 2] } else { press_off_by };
             next_cold.snap_layer = if cover.is_some() { 0 } else { snap_layer };
+            next_cold.snap_drift = drift;
             next_cold.snap_parent = snap_rest.filter(|_| {
                 cover.is_none()
                     && next_rigid == pinh.rigid

@@ -30,6 +30,9 @@ pub(super) struct TextLeaf {
     pub(super) y1: f32,
     pub(super) origin: [f32; 2],
     pub(super) rest_origin: [f32; 2],
+    /// Where the text lays out while its scale moves (raster px, first piece): where it will rest,
+    /// so its pens round as the resting frame's do. `None` where it lays out from no place.
+    pub(super) moving_origin: Option<[f32; 2]>,
     pub(super) glide: [f32; 2],
     pub(super) off: [f32; 2],
     pub(super) clip: [f32; 4],
@@ -60,7 +63,7 @@ impl RuntimeCore {
         let (s, srgb, now) = (self.env.scale, self.paint.srgb_blend, self.t);
         let LeafBox {
             r, r_exact, exact_off, snaps, sc, o, clip: outer_clip, fade, pressed, press_to,
-            cover, scale_motion, rest, gliding, caret: input_caret, shown: outer_shown, shown_x: outer_shown_x, ..
+            cover, scale_motion, rest, gliding, drift, rest_at, caret: input_caret, shown: outer_shown, shown_x: outer_shown_x, ..
         } = *b;
         let text_start = self.instances.len();
         let (node_id, color, tk, raster, zk, zr) = {
@@ -105,6 +108,9 @@ impl RuntimeCore {
             ];
             let (glide, off) = if gliding && cover.is_none() && scale_motion == ScaleMotion::Still {
                 ([pixel_snap::text_glide(r[0]), pixel_snap::text_glide(r[1])], [r[0] - r[0].round(), r[1] - r[1].round()])
+            } else if drift != [0.0; 2] && n.input.is_none() {
+                // Drifting with a box that doesn't snap: laid out where it rests, moved the drift.
+                (drift, drift)
             } else {
                 ([0.0; 2], [0.0; 2])
             };
@@ -148,11 +154,22 @@ impl RuntimeCore {
             shown_x = [shown_x[0].max(tc[0]), shown_x[1].min(tc[2])];
             text_fades = self.tree.nodes[i].text.as_ref().is_some_and(|sp| sp.truncate_fade) && overflows;
         }
-        let rest_origin = [origin[0] - off[0], origin[1] - off[1]];
+        let rest_origin = if off == drift && drift != [0.0; 2] {
+            // Where it rests, which a pen exactly on a pixel boundary must find again to the bit:
+            // the drift's float noise lands back on the 1/64 px grid the rest drew from.
+            core::array::from_fn(|a| pixel_snap::on_rest_grid(origin[a] - drift[a]))
+        } else {
+            [origin[0] - off[0], origin[1] - off[1]]
+        };
+        // Laid out where it will rest, its place in its box unscaled to the rest's scale: its pens
+        // round as the resting frame's do, and the frame it lands draws those glyphs where they
+        // rest instead of each a pixel either way.
+        let moving_origin = (scale_motion != ScaleMotion::Still && cover.is_none() && self.tree.nodes[i].input.is_none() && tk > 1e-4)
+            .then(|| core::array::from_fn(|a| rest_at[a] + exact_off[a] + (origin[a] - zr[a]) * rest / tk));
         let resting_image = snaps && cover.is_none() && scale_motion == ScaleMotion::Still && !gliding && (tk - 1.0).abs() < 1e-5;
         let mut leaf = TextLeaf {
             i, text_start, s, srgb, now, r, o, color, tk, raster, scale_motion, gliding, resting_image, place_masks, direct,
-            ins, x0, x1, y0, y1, origin, rest_origin, glide, off, clip, fade, shown, shown_x, text_fades,
+            ins, x0, x1, y0, y1, origin, rest_origin, moving_origin, glide, off, clip, fade, shown, shown_x, text_fades,
             input_caret, caret: None, selected_ink: None, rows: 0.0..0.0, inline_image_wake: None,
         };
         self.paint_block_and_line_fills(&leaf);
@@ -181,7 +198,7 @@ impl RuntimeCore {
 
     fn paint_text_glyphs(&mut self, leaf: &TextLeaf, link_fx: &links::LinkFx, glyph_count: &mut usize) {
         let &TextLeaf {
-            i, s, srgb, o, color, tk, raster, scale_motion, place_masks, direct, rest_origin, glide, clip, fade, shown, selected_ink, ..
+            i, s, srgb, o, color, tk, raster, scale_motion, place_masks, direct, rest_origin, moving_origin, glide, clip, fade, shown, selected_ink, ..
         } = leaf;
         let n = &self.tree.nodes[i];
         let (Some(spec), Some(laid)) = (&n.text, &n.text_layout) else { return };
@@ -197,7 +214,11 @@ impl RuntimeCore {
             self.text.set_glyph_inks(color, spans);
             let origin = [rest_origin[0], rest_origin[1] + piece.y * tk];
             self.text.set_glide(glide);
-            let r_origin = if scale_motion == ScaleMotion::Still { origin } else { [0.0, 0.0] };
+            let r_origin = if scale_motion == ScaleMotion::Still {
+                origin
+            } else {
+                moving_origin.map_or([0.0, 0.0], |m| [m[0], m[1] + piece.y * raster])
+            };
             let has_hl_fg = spec.cold.highlights.iter().any(|h| h.fg.is_some());
             let mut copied = false;
             let mut quads = None;

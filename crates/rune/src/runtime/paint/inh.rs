@@ -187,6 +187,10 @@ pub(in crate::runtime) struct InhCold {
     pub(in crate::runtime) snap_steady: [f32; 2],
     /// Origin in points of the paint containment above (`El::paint_contained`).
     pub(in crate::runtime) snap_contain: [f32; 2],
+    /// How far the offsets of `El::pixel_snap(false)` boxes here and above move this subtree
+    /// (device px): its text draws where it rests, moved by this, so it drifts with its boxes'
+    /// exact edges instead of each glyph stepping a pixel at a time.
+    pub(in crate::runtime) snap_drift: [f32; 2],
     /// Nearest scaled snap layer above or here, as an index plus one (0: none).
     pub(in crate::runtime) snap_layer: u32,
     /// The parent's edges, for centring.
@@ -216,6 +220,7 @@ impl InhCold {
         press_off_by: [0.0; 2],
         snap_steady: [0.0; 2],
         snap_contain: [0.0; 2],
+        snap_drift: [0.0; 2],
         snap_layer: 0,
         snap_parent: None,
     };
@@ -300,6 +305,7 @@ pub(in crate::runtime) fn inh_keys(p: &Inh, c: &InhCold, is_default_cold: bool) 
         hash_f32s(&mut h, &c.press_off_by);
         hash_f32s(&mut h, &c.snap_steady);
         hash_f32s(&mut h, &c.snap_contain);
+        hash_f32s(&mut h, &c.snap_drift);
         match c.rounded {
             Some((a, b)) => { h.write_u8(1); hash_f32s(&mut h, &a); hash_f32s(&mut h, &b); }
             None => h.write_u8(0),

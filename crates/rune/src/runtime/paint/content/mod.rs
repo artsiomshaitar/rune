@@ -40,6 +40,11 @@ pub(in crate::runtime) struct LeafBox {
     /// The scale of the nearest still ancestor, which moving text rasterizes at.
     pub rest: f32,
     pub gliding: bool,
+    /// How far offsets of boxes that don't pixel-snap move it (device px,
+    /// `InhCold::snap_drift`): its text draws where it rests, moved by this.
+    pub drift: [f32; 2],
+    /// Where its box's top left rests once its scale lands, undrifted (device px).
+    pub rest_at: [f32; 2],
     pub caret: Option<[f32; 4]>,
     /// The rows of the screen, in pixels, where what it draws can show: its clip's, cut to the
     /// window's unless it draws into a layer turned or cached first. A long text draws its

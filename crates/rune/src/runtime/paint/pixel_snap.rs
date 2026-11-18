@@ -94,6 +94,13 @@ pub(in crate::runtime) fn with_offset_motion(m: Option<Motion>, raw_edges: [f32;
     })
 }
 
+/// `v` (device px) on the 1/64 px grid when it is within float noise of it, else as it is: a
+/// resting place found again by taking a drift off a drifted one.
+pub(in crate::runtime) fn on_rest_grid(v: f32) -> f32 {
+    let q = (v * 64.0).round() / 64.0;
+    if (v - q).abs() < 1.0 / 1024.0 { q } else { v }
+}
+
 /// How far a gliding box's top (device px) sits below its nearest whole pixel: its glyphs lay
 /// out from that pixel (moved by the fraction its resting box sits off the grid, as at rest) and
 /// move down by this ([`crate::text::TextSystem::set_glide`]), so they keep their place against
