@@ -92,6 +92,8 @@ pub(super) struct NodeFinish<'a> {
     pub(super) node_turn: Option<Turn>,
     pub(super) turn_index: u32,
     pub(super) growth_bottom: Option<f32>,
+    /// How far offsets of boxes that don't pixel-snap move it (`InhCold::snap_drift`).
+    pub(super) drift: [f32; 2],
 }
 
 impl RuntimeCore {
@@ -224,7 +226,7 @@ impl RuntimeCore {
             group, hover_owner, group_hidden, pressed, press_to, press_k, press_anchor,
             hit_press_off, press_off_by, anchor, anchor_to, blur, m, visible, isolate, in_cache,
             open_cache, skip_paint, is_flight, raised, own_scale_moving, scale_motion, cover,
-            own_turn, node_turn, turn_index, growth_bottom,
+            own_turn, node_turn, turn_index, growth_bottom, drift,
         } = d;
             let eff_brightness = {
                 let n = &self.tree.nodes[i];
@@ -399,6 +401,7 @@ impl RuntimeCore {
             next_cold.press_off_by = if cover.is_some() { [0.0; 2] } else { press_off_by };
             next_cold.snap_offset = if cover.is_some() { [0.0; 2] } else { off_d_rest };
             next_cold.snap_layer = if cover.is_some() { 0 } else { snap_layer };
+            next_cold.snap_drift = drift;
             next_cold.growth_bottom = growth_bottom;
             next_cold.snap_parent = snap_rest.filter(|_| {
                 cover.is_none()

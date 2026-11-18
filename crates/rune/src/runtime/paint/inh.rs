@@ -197,6 +197,10 @@ pub(in crate::runtime) struct InhCold {
     /// Vertical device-pixel phase in `[-0.5, 0.5)` (1/64 px grid) absorbed from reflow above
     /// stationary rows inside an ancestor scroll viewport (`scroll_drawn::SnapPhase`).
     pub(in crate::runtime) snap_phase: f32,
+    /// How far the offsets of `El::pixel_snap(false)` boxes here and above move this subtree
+    /// (device px): its text draws where it rests, moved by this, so it drifts with its boxes'
+    /// exact edges instead of each glyph stepping a pixel at a time.
+    pub(in crate::runtime) snap_drift: [f32; 2],
     /// Nearest scaled snap layer above or here, as an index plus one (0: none).
     pub(in crate::runtime) snap_layer: u32,
     /// The parent's edges, for centring.
@@ -233,6 +237,7 @@ impl InhCold {
         snap_contain: [0.0; 2],
         snap_offset: [0.0; 2],
         snap_phase: 0.0,
+        snap_drift: [0.0; 2],
         snap_layer: 0,
         snap_parent: None,
         growth_bottom: None,
@@ -333,6 +338,7 @@ pub(in crate::runtime) fn inh_keys(p: &Inh, c: &InhCold, is_default_cold: bool) 
         hash_f32s(&mut h, &c.snap_contain);
         hash_f32s(&mut h, &c.snap_offset);
         hash_f32s(&mut h, &[c.snap_phase]);
+        hash_f32s(&mut h, &c.snap_drift);
         match c.rounded {
             Some((a, b)) => { h.write_u8(1); hash_f32s(&mut h, &a); hash_f32s(&mut h, &b); }
             None => h.write_u8(0),

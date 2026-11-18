@@ -65,7 +65,7 @@ impl RuntimeCore {
         let (s, srgb, now) = (self.env.scale, self.paint.srgb_blend, self.t);
         let LeafBox {
             r, r_exact, exact_off, snaps, sc, o, clip: outer_clip, fade, pressed, press_to,
-            cover, scale_motion, rest, still_r, moving_to_one, gliding, pos_gliding, caret: input_caret, shown: outer_shown, shown_x: outer_shown_x, ..
+            cover, scale_motion, rest, still_r, moving_to_one, gliding, pos_gliding, drift, caret: input_caret, shown: outer_shown, shown_x: outer_shown_x, ..
         } = *b;
         let text_start = self.instances.len();
         let (node_id, color, tk, raster, zk, zr) = {
@@ -125,6 +125,9 @@ impl RuntimeCore {
             });
             let (glide, off) = if gliding && cover.is_none() && scale_motion == ScaleMotion::Still {
                 ([pixel_snap::text_glide(r[0]), pixel_snap::text_glide(r[1])], [r[0] - r[0].round(), r[1] - r[1].round()])
+            } else if drift != [0.0; 2] && n.input.is_none() {
+                // Drifting with a box that doesn't snap: laid out where it rests, moved the drift.
+                (drift, drift)
             } else {
                 ([0.0; 2], [0.0; 2])
             };
@@ -171,7 +174,16 @@ impl RuntimeCore {
             shown_x = [shown_x[0].max(tc[0]), shown_x[1].min(tc[2])];
             text_fades = self.tree.nodes[i].text.as_ref().is_some_and(|sp| sp.truncate_fade) && overflows;
         }
-        let rest_origin = [origin[0] - off[0], origin[1] - off[1]];
+        let drifting = off == drift && drift != [0.0; 2];
+        let rest_origin = if drifting {
+            // Where it rests, which a pen exactly on a pixel boundary must find again to the bit:
+            // the drift's float noise lands back on the 1/64 px grid the rest drew from.
+            core::array::from_fn(|a| pixel_snap::on_rest_grid(origin[a] - drift[a]))
+        } else {
+            [origin[0] - off[0], origin[1] - off[1]]
+        };
+        // A scaling drifter lays out where it will rest undrifted too, so the glide adds the drift once.
+        let still_origin = still_origin.map(|so| if drifting { core::array::from_fn(|a| pixel_snap::on_rest_grid(so[a] - drift[a])) } else { so });
         let resting_image = snaps && cover.is_none() && ((scale_motion == ScaleMotion::Still && !gliding) || (moving_to_one && !pos_gliding)) && (tk - 1.0).abs() < 1e-5;
         let mut leaf = TextLeaf {
             i, text_start, s, srgb, now, r, o, color, tk, raster, scale_motion, gliding, resting_image, place_masks, direct,

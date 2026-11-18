@@ -592,6 +592,14 @@ impl RuntimeCore {
                 pcold.fade = [0.0; 4];
                 pcold.fade_origin = NO_CLIP;
             }
+            // `El::pixel_snap(false)` moved by its own offset: what it and its subtree hold drifts
+            // with it (`InhCold::snap_drift`). Not inside a turn, which draws upright.
+            let drift = if turn_index == 0 && snap_disabled && !lift {
+                let o = self.scene.get(n.id, prop::OFFSET).unwrap_or(rune_motion::Vec2::ZERO);
+                [pcold.snap_drift[0] + o.x * pinh.scale * s, pcold.snap_drift[1] + o.y * pinh.scale * s]
+            } else {
+                [0.0; 2]
+            };
             // Where the node shows on screen, upright: the turned box's bounds.
             let mut screen_r = [r_exact[0], r_exact[1], r_exact[2].max(r_exact[0]), r_exact[3].max(r_exact[1])];
             if let Some(t) = node_turn { screen_r = t.bbox(screen_r); }
@@ -761,6 +769,7 @@ impl RuntimeCore {
                     snap_rest: snap_rest.as_ref(),
                     next, default_ring, primitive_start, mark, isolate, in_cache, skip_paint,
                     loop_vis, gliding, pos_gliding, unscaled, un_snapped_offset, turn_index, direct_shape_turn,
+                    drift: if cover.is_none() { drift } else { [0.0; 2] },
                     // An inactive window's field keeps its focus and its IME area but draws no
                     // caret, as a native field and a browser's: keys go to another window.
                     caret: input_caret.map(|(caret, _)| caret).filter(|_| self.caret_window_focused()),
@@ -783,7 +792,7 @@ impl RuntimeCore {
                 group, hover_owner, group_hidden, pressed, press_to, press_k, press_anchor,
                 hit_press_off, press_off_by, anchor, anchor_to, blur, m, visible, isolate,
                 in_cache, open_cache, skip_paint, is_flight, raised, own_scale_moving,
-                scale_motion, cover, own_turn, node_turn, turn_index, growth_bottom,
+                scale_motion, cover, own_turn, node_turn, turn_index, growth_bottom, drift,
             });
         }
         self.finish_paint_frame(layers, active_cache, glyph_count, video_signature, ambient)

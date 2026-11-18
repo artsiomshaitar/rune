@@ -60,6 +60,9 @@ pub(in crate::runtime) struct LeafBox {
     pub rot_in_layer: bool,
     /// Eligible to record a `LoopKind::Rotation` leaf slot for `Runtime::loop_step`.
     pub rot_eligible: bool,
+    /// How far offsets of boxes that don't pixel-snap move it (device px,
+    /// `InhCold::snap_drift`): its text draws where it rests, moved by this.
+    pub drift: [f32; 2],
     pub caret: Option<[f32; 4]>,
     /// The rows of the screen, in pixels, where what it draws can show: its clip's, cut to the
     /// window's unless it draws into a layer turned or cached first. A long text draws its

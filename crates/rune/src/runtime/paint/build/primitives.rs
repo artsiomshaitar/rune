@@ -53,6 +53,8 @@ pub(super) struct NodePaint<'a> {
     pub(super) pos_gliding: bool,
     pub(super) unscaled: bool,
     pub(super) un_snapped_offset: bool,
+    /// How far offsets of boxes that don't pixel-snap move it (`InhCold::snap_drift`).
+    pub(super) drift: [f32; 2],
     pub(super) turn_index: u32,
     pub(super) direct_shape_turn: Option<(f32, [f32; 2])>,
     pub(super) caret: Option<[f32; 4]>,
@@ -100,7 +102,7 @@ impl RuntimeCore {
             radii, w, h, sc, o, base_own, hairline_alpha, effective_opacity, base_opacity, draw, m, clip, hit_clip, fade, fade_origin,
             material_clip, vp, pressed, press_to, loop_value, blur_hole, effect_emitted, cover, scale_motion, scale_lands_at_one,
             snap_rest, next, default_ring, primitive_start, mark, isolate, in_cache, skip_paint,
-            loop_vis, gliding, pos_gliding, unscaled, un_snapped_offset, turn_index, direct_shape_turn, caret, video_clock, sel_ranges, mark_ranges,
+            loop_vis, gliding, pos_gliding, unscaled, un_snapped_offset, drift, turn_index, direct_shape_turn, caret, video_clock, sel_ranges, mark_ranges,
             video_signature, glyph_count,
         } = node;
         let turned = turn_index != 0;
@@ -755,6 +757,7 @@ impl RuntimeCore {
                 pos_gliding,
                 rot_in_layer,
                 rot_eligible,
+                drift,
                 caret,
                 shown: if !turned && !pinh.in_cache() { [content_clip[1].max(vp[1] - m), content_clip[3].min(vp[3] + m)] } else { [content_clip[1], content_clip[3]] },
                 shown_x: if !turned && !pinh.in_cache() { [content_clip[0].max(vp[0] - m), content_clip[2].min(vp[2] + m)] } else { [content_clip[0], content_clip[2]] },
