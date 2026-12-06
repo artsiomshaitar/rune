@@ -31,6 +31,9 @@ mod tests;
 #[path = "../runtime/layer_cache_tests.rs"]
 mod cache_tests;
 #[cfg(test)]
+#[path = "../runtime/layer_cache_mount_tests.rs"]
+mod cache_mount_tests;
+#[cfg(test)]
 #[path = "layer_filter_tests.rs"]
 mod filter_tests;
 #[cfg(test)]
