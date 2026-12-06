@@ -126,6 +126,17 @@ impl Layers {
         self.trim_spare(SPARE_BYTES);
     }
 
+    /// Parks the kept textures of `nodes`, caches whose element unmounted: none can be drawn
+    /// again, so the budget holds only mounted caches and a layer of their size reuses them.
+    fn release(&mut self, nodes: &mut Vec<u64>) {
+        for node in nodes.drain(..) {
+            if let Some(at) = self.retained.iter().position(|t| t.cache.is_some_and(|(n, _)| n == node)) {
+                let t = self.retained.swap_remove(at);
+                self.park(t);
+            }
+        }
+    }
+
     /// Drops the least recently used spare targets until they hold at most `limit` bytes.
     fn trim_spare(&mut self, limit: u64) {
         let mut bytes: u64 = self.spare.iter().map(Renderer::target_bytes).sum();
@@ -449,7 +460,7 @@ impl Renderer {
         stats
     }
 
-    pub(super) fn prepare_layers(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, instances: &[Instance], viewport: (u32, u32)) {
+    pub(super) fn prepare_layers(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, instances: &[Instance], viewport: (u32, u32), released: &mut Vec<u64>) {
         let staging = self.uploads.staging(device, queue);
         self.layers.viewport = viewport;
         #[cfg(test)]
@@ -460,6 +471,7 @@ impl Renderer {
                 self.layers.retained.push(slot.take().unwrap());
             }
         }
+        self.layers.release(released);
         self.layers.plan.clear();
         self.layers.stack.clear();
         if !self.layers.pending_shaders.is_sorted_by_key(|s| s.layer_instance) {

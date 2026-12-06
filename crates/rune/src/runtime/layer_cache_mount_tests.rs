@@ -1,5 +1,5 @@
 use super::*;
-use super::tests::pixels;
+use super::tests::{near, pixels, rgba};
 use crate::{Anim, Color, Cx, El, Env, Runtime, el};
 
 /// A focusable card: its shadow plate is an `El::cache` child under the card's `El::scale`
@@ -88,7 +88,7 @@ fn a_cache_mounted_with_a_focus_scale_spring_draws_live_until_it_rests_then_rast
     let Some(cost) = focus_cost(false) else { return };
     assert_eq!(cost.live, cost.frames - 1, "{cost:?}");
     assert_eq!(cost.rasters, 1, "{cost:?}");
-    assert_eq!((cost.peak_bytes, cost.end_bytes), (2 * PLATE, 2 * PLATE), "the unmounted plate's texture is still held: {cost:?}");
+    assert_eq!((cost.peak_bytes, cost.end_bytes), (PLATE, PLATE), "the unmounted plate's texture was parked: {cost:?}");
 }
 
 #[test]
@@ -97,4 +97,81 @@ fn a_kept_cache_shown_with_a_focus_scale_spring_draws_live_until_it_lands() {
     assert_eq!(cost.live, cost.frames - 1, "{cost:?}");
     assert_eq!(cost.rasters, 0, "{cost:?}");
     assert_eq!((cost.peak_bytes, cost.end_bytes), (PLATE, PLATE), "{cost:?}");
+}
+
+#[derive(Clone, Copy)]
+struct Cards { first: bool, second: bool }
+
+fn cards_view(s: &Cards, _: &mut Cx<Cards>) -> El {
+    let card = |key: &str, x: f32, c: Color| {
+        el().key(key).size(24.0, 24.0).absolute(x, 4.0).cache().fill(c)
+            .transition_motion(Anim::INSTANT, Anim::INSTANT)
+            .child(el().size(10.0, 10.0).fill(Color::WHITE))
+    };
+    let mut root = el().size(64.0, 32.0).child(
+        card("first", 4.0, Color { r: 1.0, g: 0.0, b: 0.0, a: 1.0 })
+            .opacity(if s.first { 1.0 } else { 0.0 }).opacity_motion(Anim::INSTANT),
+    );
+    if s.second {
+        root = root.child(card("second", 36.0, Color { r: 0.0, g: 0.0, b: 1.0, a: 1.0 }));
+    }
+    root
+}
+
+const CARD: u64 = 64 * 64 * 8;
+
+struct Cached { gpu: Gpu, target: Offscreen, renderer: Renderer, rt: Runtime<Cards> }
+
+impl Cached {
+    fn new(budget: u64) -> Option<Self> {
+        let gpu = Gpu::test_headless()?;
+        let target = Offscreen::new(&gpu.device, 64, 32);
+        let mut renderer = Renderer::new(&gpu.device, OFFSCREEN_FORMAT);
+        renderer.set_cache_budget(budget);
+        let rt = Runtime::new(Cards { first: true, second: true }, cards_view, (64.0, 32.0), Env::new(true, 1.0));
+        let mut cached = Self { gpu, target, renderer, rt };
+        cached.frame();
+        Some(cached)
+    }
+
+    fn frame(&mut self) -> Vec<u8> {
+        self.rt.frame(1.0 / 60.0);
+        self.renderer.prepare(&self.gpu.device, &self.gpu.queue, &mut self.rt.text.atlas, &self.rt.instances, (64, 32));
+        pixels(&self.gpu, &self.renderer, &self.target)
+    }
+
+    /// Applies `f` and then commits once more, so an element mounted after it is a new node.
+    fn set(&mut self, f: impl FnOnce(&mut Cards)) -> Vec<u8> {
+        self.rt.update(|s, tx| { f(s); tx.instant(); });
+        self.frame();
+        self.rt.invalidate();
+        self.frame()
+    }
+}
+
+#[test]
+fn an_unmounted_caches_texture_goes_to_the_spare_pool() {
+    let Some(mut c) = Cached::new(DEFAULT_CACHE_BUDGET) else { return };
+    assert_eq!(c.renderer.layer_stats().bytes, 2 * CARD);
+    assert_eq!(c.renderer.spare_layers(), 0);
+    c.set(|s| s.second = false);
+    assert_eq!(c.renderer.layer_stats().bytes, CARD, "only the mounted card's texture is kept");
+    assert_eq!(c.renderer.spare_layers(), 1, "the unmounted card's texture waits for a layer of its size");
+    let allocations = c.renderer.layer_stats().allocations;
+    c.set(|s| s.second = true);
+    assert_eq!(c.renderer.layer_stats().allocations, allocations, "the card mounted again reuses it");
+    assert_eq!(c.renderer.spare_layers(), 0);
+}
+
+#[test]
+fn a_hidden_mounted_cache_outlives_an_unmounted_one_under_the_budget() {
+    let Some(mut c) = Cached::new(2 * CARD) else { return };
+    c.set(|s| s.first = false);
+    c.set(|s| s.second = false);
+    c.set(|s| s.second = true);
+    assert_eq!(c.renderer.layer_stats().bytes, 2 * CARD, "the hidden card and the mounted one");
+    c.rt.update(|s, tx| { s.first = true; tx.instant(); });
+    let out = c.frame();
+    assert_eq!(c.renderer.layer_stats().extra_passes, 0, "the hidden card kept its texture");
+    near(&out[(16 * 64 + 8) * 4..][..4], rgba([1.0, 0.0, 0.0, 1.0]));
 }

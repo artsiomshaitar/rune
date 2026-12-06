@@ -256,6 +256,11 @@ pub struct Atlas {
     /// `(node_id, signature)` of `El::cache` targets currently resident in the GPU renderer.
     #[doc(hidden)]
     pub resident_caches: HashMap<u64, u64>,
+    /// Node ids taken out of `resident_caches` because their `El::cache` state was dropped (the
+    /// element unmounted) since the renderer last prepared its layers: no later frame draws
+    /// their textures.
+    #[doc(hidden)]
+    pub released_caches: Vec<u64>,
     /// Secondary and overflow shelf pages (`page >= 1` lives at `pages[page - 1]`).
     #[doc(hidden)]
     pub pages: Vec<AtlasPage>,
@@ -424,6 +429,7 @@ impl Atlas {
             dirty: None,
             dirty_rect: None,
             resident_caches: HashMap::new(),
+            released_caches: Vec::new(),
             pages: Vec::new(),
             resets: 0,
             rasterized: 0,

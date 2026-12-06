@@ -344,7 +344,7 @@ fn spec_isolates_cached_hit_shader_search_and_dependent_formats_stay_in_lockstep
         rect(bounds, [1.0; 4]),
         Instance::end_layer(),
     ];
-    renderer.prepare_layers(&gpu.device, &gpu.queue, &inline_only, (64, 64));
+    renderer.prepare_layers(&gpu.device, &gpu.queue, &inline_only, (64, 64), &mut Vec::new());
     assert_eq!(renderer.layer_stats().targets, 0);
     assert!(!renderer.layers.has_targets());
     renderer.add_format(&gpu.device, wgpu::TextureFormat::Bgra8Unorm);
@@ -364,9 +364,9 @@ fn spec_isolates_cached_hit_shader_search_and_dependent_formats_stay_in_lockstep
         Instance::end_layer(),
         Instance::end_layer(),
     ];
-    renderer.prepare_layers(&gpu.device, &gpu.queue, &cached_scene, (64, 64));
+    renderer.prepare_layers(&gpu.device, &gpu.queue, &cached_scene, (64, 64), &mut Vec::new());
     assert!(renderer.layers.has_targets());
-    renderer.prepare_layers(&gpu.device, &gpu.queue, &cached_scene, (64, 64));
+    renderer.prepare_layers(&gpu.device, &gpu.queue, &cached_scene, (64, 64), &mut Vec::new());
     assert!(renderer.layers.plan[0].cached_hit);
     assert_eq!(renderer.layers.plan[1].planned, Planned::Covered);
 
@@ -386,7 +386,7 @@ fn spec_isolates_cached_hit_shader_search_and_dependent_formats_stay_in_lockstep
         rect([0.0, 0.0, 16.0, 16.0], [1.0; 4]),
         Instance::end_layer(),
     ];
-    renderer.prepare_layers(&gpu.device, &gpu.queue, &shader_scene, (64, 64));
+    renderer.prepare_layers(&gpu.device, &gpu.queue, &shader_scene, (64, 64), &mut Vec::new());
     assert_eq!(renderer.layers.plan[0].shader, Some(0));
     assert_eq!(renderer.layers.plan[1].shader, Some(1));
 }

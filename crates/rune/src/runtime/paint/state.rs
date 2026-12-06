@@ -567,16 +567,21 @@ impl PaintState {
         has_cache: bool,
         scene: &Scene,
         resident_caches: &mut std::collections::HashMap<u64, u64>,
+        released: &mut Vec<u64>,
     ) {
         if !has_cache {
             if !self.node_caches.is_empty() { self.node_caches.clear(); }
-            if !resident_caches.is_empty() { resident_caches.clear(); }
+            released.extend(resident_caches.drain().map(|(id, _)| id));
         } else {
             if !self.node_caches.is_empty() {
                 self.node_caches.retain(|id, _| scene.contains(*id));
             }
             if !resident_caches.is_empty() {
-                resident_caches.retain(|id, _| scene.contains(NodeId(*id)));
+                resident_caches.retain(|&id, _| {
+                    let mounted = scene.contains(NodeId(id));
+                    if !mounted { released.push(id); }
+                    mounted
+                });
             }
         }
     }
