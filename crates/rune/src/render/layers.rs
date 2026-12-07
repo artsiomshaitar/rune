@@ -9,7 +9,7 @@ mod plan;
 pub(super) use plan::is_scissor_clip;
 #[cfg(any(target_os = "windows", test))]
 pub(crate) use plan::isolated_surfaces;
-use plan::{Describe, Disposition, Held, Kept, Layer, Move, Planned, Planner, Pools, hide_unclosed};
+use plan::{Describe, Disposition, Held, Kept, Layer, Move, Planned, Planner, Pools, hide_unclosed, rect_of};
 
 // Linear premultiplied intermediates preserve HDR colours and avoid accumulating 8-bit
 // quantization through nested layers. The destination format is applied only at composition.
@@ -30,6 +30,12 @@ mod tests;
 #[cfg(test)]
 #[path = "../runtime/layer_cache_tests.rs"]
 mod cache_tests;
+#[cfg(test)]
+#[path = "../runtime/layer_cache_mount_tests.rs"]
+mod cache_mount_tests;
+#[cfg(test)]
+#[path = "../runtime/layer_cache_land_tests.rs"]
+mod cache_land_tests;
 #[cfg(test)]
 #[path = "layer_filter_tests.rs"]
 mod filter_tests;
@@ -94,7 +100,7 @@ impl Layers {
     pub(super) fn in_place(&self) -> bool {
         self.plan.iter().enumerate().all(|(i, l)| match self.planner.dispositions.get(i) {
             Some(Disposition::Inline | Disposition::Skip) | None => true,
-            Some(Disposition::Render { .. } | Disposition::Cached { .. }) => l.turn.is_none() && !l.free && l.blur == 0.0,
+            Some(Disposition::Render { .. } | Disposition::Cached { .. }) => l.turn.is_none() && !l.free && l.blur == 0.0 && l.raster.is_none(),
         })
     }
 
@@ -121,6 +127,16 @@ impl Layers {
         t.cache = None;
         self.spare.push(t);
         self.trim_spare(SPARE_BYTES);
+    }
+
+    /// Puts the kept textures of `textures`, caches whose element unmounted, first in line for
+    /// eviction: one mounted again finds its texture, but under the budget mounted caches outlast it.
+    fn release(&mut self, textures: &mut Vec<u64>) {
+        for texture in textures.drain(..) {
+            if let Some(t) = self.retained.iter_mut().find(|t| t.cache.is_some_and(|(n, _)| n == texture)) {
+                t.last_used = 0;
+            }
+        }
     }
 
     /// Drops the least recently used spare targets until they hold at most `limit` bytes.
@@ -446,7 +462,7 @@ impl Renderer {
         stats
     }
 
-    pub(super) fn prepare_layers(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, instances: &[Instance], viewport: (u32, u32)) {
+    pub(super) fn prepare_layers(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, instances: &[Instance], viewport: (u32, u32), released: &mut Vec<u64>, rasters: &std::collections::HashMap<u64, [f32; 4]>) {
         let staging = self.uploads.staging(device, queue);
         self.layers.viewport = viewport;
         #[cfg(test)]
@@ -457,6 +473,7 @@ impl Renderer {
                 self.layers.retained.push(slot.take().unwrap());
             }
         }
+        self.layers.release(released);
         self.layers.plan.clear();
         self.layers.stack.clear();
         if !self.layers.pending_shaders.is_sorted_by_key(|s| s.layer_instance) {
@@ -476,14 +493,19 @@ impl Renderer {
                     };
                     // Bound storage by the ancestor's required input, including filter support.
                     // Keep the actual clip separate so rounded corners never move.
+                    // A cache drawn at another pose holds its contents in its own frame, `raster`.
                     let limit = parent.map_or(NO_CLIP, |p| {
                         let p = &self.layers.plan[p];
                         let grow = (3.0 * p.blur).ceil();
-                        [p.clip[0].max(p.limit[0]) - grow, p.clip[1].max(p.limit[1]) - grow,
-                            p.clip[2].min(p.limit[2]) + grow, p.clip[3].min(p.limit[3]) + grow]
+                        match p.raster {
+                            Some(r) => [r[0] - grow, r[1] - grow, r[0] + r[2] + grow, r[1] + r[3] + grow],
+                            None => [p.clip[0].max(p.limit[0]) - grow, p.clip[1].max(p.limit[1]) - grow,
+                                p.clip[2].min(p.limit[2]) + grow, p.clip[3].min(p.limit[3]) + grow],
+                        }
                     });
                     let blur = layer_blur::sigma(i.params[2]);
                     let cache = (i.params[3] == 1.0).then(|| (unpack_u64_f32(i.radii), unpack_u64_f32(i.uv)));
+                    let raster = cache.and_then(|(node, _)| rasters.get(&node).copied());
                     let cached_hit = cache.is_some_and(|key| self.layers.retained.iter().any(|t| t.cache == Some(key)));
                     let shader = (i.params[3] == LAYER_SHADER_PARAM)
                         .then(|| self.layers.pending_shaders.binary_search_by_key(&(index as u32), |s| s.layer_instance).ok())
@@ -521,6 +543,7 @@ impl Renderer {
                         support: parent.map_or(0.0, |p| self.layers.plan[p].support) + (3.0 * blur).ceil(),
                         cache,
                         cached_hit,
+                        raster,
                         planned,
                         turn,
                         free,
@@ -740,11 +763,13 @@ impl Renderer {
                         }
                     }
                     staging.write_buffer(&t.projection, 0, bytemuck::cast_slice(&rect));
-                    let mut quad = Instance::begin_layer(rect, l.clip, LayerSpec {
+                    let shown = if l.raster.is_some() { rect_of(l.edges) } else { rect };
+                    let mut quad = Instance::begin_layer(shown, l.clip, LayerSpec {
                         opacity: l.opacity, blend: l.blend, ..Default::default() });
                     if let Some((angle, pivot)) = l.turn { quad = quad.turned(angle, pivot); }
                     quad.fade = l.fade;
                     quad.radii = l.hole;
+                    if shown != rect { quad.uv = [0.0, 0.0, rect[2], rect[3]]; }
                     staging.write_buffer(&t.quad, 0, bytemuck::bytes_of(&quad));
                 }
             }

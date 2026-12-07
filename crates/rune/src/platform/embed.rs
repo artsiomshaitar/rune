@@ -710,6 +710,12 @@ impl<S: 'static> LayerHost<S> {
         }
     }
 
+    /// Maximum bytes of offscreen textures kept for [`El::cache`](crate::El::cache) subtrees
+    /// before least-recently-used ones are evicted. Defaults to 64 MiB, at 8 bytes a pixel.
+    pub fn set_cache_budget(&mut self, bytes: u64) {
+        self.core.renderer.set_cache_budget(bytes);
+    }
+
     fn frame_inner(&mut self, target: Option<Instant>, materials: Option<&mut dyn NativeHost>) -> EmbedFrame {
         #[cfg(target_os = "ios")]
         {

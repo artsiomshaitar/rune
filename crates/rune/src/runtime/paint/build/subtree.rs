@@ -565,7 +565,7 @@ impl RuntimeCore {
                 i, s, now, p: &p, pinh: &pinh, pcold: &pcold, r, r_exact, radii, w, h, sc,
                 scale_target: None,
                 m, base_own: 1.0, base_opacity, effective_opacity, paint_own, loop_value: None, loop_vis: false, hairline_alpha, mark, visible, dissolve,
-                additive_parent, is_flight, allow_cache: false, own_turn,
+                additive_parent, is_flight, allow_cache: false, land_root: false, own_turn,
                 node_turn: node_turn.as_ref(),
                 next, scale_motion, vp, paint_state_hash: 0, glyph_count,
                 clip: &mut clip,

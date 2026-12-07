@@ -1,0 +1,1 @@
+- **An `El::cache` texture of an unmounted element goes first under the cache budget.** A cached subtree's texture outlived its element in plain least-recently-used order, so it could push out the texture of a cache still mounted but hidden. Textures of unmounted elements are now evicted before those of mounted ones.
