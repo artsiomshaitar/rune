@@ -89,10 +89,10 @@ fn focus_cost(keep: bool) -> Option<FocusCost> {
 const PLATE: u64 = 256 * 256 * 8;
 
 #[test]
-fn a_cache_mounted_with_a_focus_scale_spring_rasterizes_once_at_the_scale_it_lands_at() {
+fn a_cache_mounted_again_with_a_focus_scale_spring_composites_the_texture_it_left() {
     let Some(cost) = focus_cost(false) else { return };
-    assert_eq!((cost.rasters, cost.live), (1, 0), "{cost:?}");
-    assert_eq!((cost.first_bytes, cost.peak_bytes, cost.end_bytes), (PLATE, PLATE, PLATE), "the unmounted plate's texture was parked: {cost:?}");
+    assert_eq!((cost.rasters, cost.live), (0, 0), "{cost:?}");
+    assert_eq!((cost.first_bytes, cost.peak_bytes, cost.end_bytes), (PLATE, PLATE, PLATE), "{cost:?}");
 }
 
 #[test]
@@ -103,7 +103,7 @@ fn a_kept_cache_shown_with_a_focus_scale_spring_composites_the_texture_it_kept()
 }
 
 #[derive(Clone, Copy)]
-struct Cards { first: bool, second: bool }
+struct Cards { first: bool, second: bool, third: bool }
 
 fn cards_view(s: &Cards, _: &mut Cx<Cards>) -> El {
     let card = |key: &str, x: f32, c: Color| {
@@ -118,6 +118,9 @@ fn cards_view(s: &Cards, _: &mut Cx<Cards>) -> El {
     if s.second {
         root = root.child(card("second", 36.0, Color { r: 0.0, g: 0.0, b: 1.0, a: 1.0 }));
     }
+    if s.third {
+        root = root.child(card("third", 20.0, Color { r: 0.0, g: 1.0, b: 0.0, a: 1.0 }));
+    }
     root
 }
 
@@ -131,7 +134,7 @@ impl Cached {
         let target = Offscreen::new(&gpu.device, 64, 32);
         let mut renderer = Renderer::new(&gpu.device, OFFSCREEN_FORMAT);
         renderer.set_cache_budget(budget);
-        let rt = Runtime::new(Cards { first: true, second: true }, cards_view, (64.0, 32.0), Env::new(true, 1.0));
+        let rt = Runtime::new(Cards { first: true, second: true, third: false }, cards_view, (64.0, 32.0), Env::new(true, 1.0));
         let mut cached = Self { gpu, target, renderer, rt };
         cached.frame();
         Some(cached)
@@ -153,17 +156,17 @@ impl Cached {
 }
 
 #[test]
-fn an_unmounted_caches_texture_goes_to_the_spare_pool() {
+fn a_cache_mounted_again_draws_the_texture_it_left() {
     let Some(mut c) = Cached::new(DEFAULT_CACHE_BUDGET) else { return };
     assert_eq!(c.renderer.layer_stats().bytes, 2 * CARD);
-    assert_eq!(c.renderer.spare_layers(), 0);
     c.set(|s| s.second = false);
-    assert_eq!(c.renderer.layer_stats().bytes, CARD, "only the mounted card's texture is kept");
-    assert_eq!(c.renderer.spare_layers(), 1, "the unmounted card's texture waits for a layer of its size");
+    assert_eq!(c.renderer.layer_stats().bytes, 2 * CARD, "the unmounted card's texture is kept");
     let allocations = c.renderer.layer_stats().allocations;
-    c.set(|s| s.second = true);
-    assert_eq!(c.renderer.layer_stats().allocations, allocations, "the card mounted again reuses it");
-    assert_eq!(c.renderer.spare_layers(), 0);
+    c.rt.update(|s, tx| { s.second = true; tx.instant(); });
+    let out = c.frame();
+    assert_eq!(c.renderer.layer_stats().extra_passes, 0, "the card mounted again draws nothing new");
+    assert_eq!(c.renderer.layer_stats().allocations, allocations);
+    near(&out[(16 * 64 + 40) * 4..][..4], rgba([0.0, 0.0, 1.0, 1.0]));
 }
 
 #[test]
@@ -171,7 +174,7 @@ fn a_hidden_mounted_cache_outlives_an_unmounted_one_under_the_budget() {
     let Some(mut c) = Cached::new(2 * CARD) else { return };
     c.set(|s| s.first = false);
     c.set(|s| s.second = false);
-    c.set(|s| s.second = true);
+    c.set(|s| s.third = true);
     assert_eq!(c.renderer.layer_stats().bytes, 2 * CARD, "the hidden card and the mounted one");
     c.rt.update(|s, tx| { s.first = true; tx.instant(); });
     let out = c.frame();

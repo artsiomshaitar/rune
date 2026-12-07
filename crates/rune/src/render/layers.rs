@@ -129,13 +129,12 @@ impl Layers {
         self.trim_spare(SPARE_BYTES);
     }
 
-    /// Parks the kept textures of `nodes`, caches whose element unmounted: none can be drawn
-    /// again, so the budget holds only mounted caches and a layer of their size reuses them.
-    fn release(&mut self, nodes: &mut Vec<u64>) {
-        for node in nodes.drain(..) {
-            if let Some(at) = self.retained.iter().position(|t| t.cache.is_some_and(|(n, _)| n == node)) {
-                let t = self.retained.swap_remove(at);
-                self.park(t);
+    /// Puts the kept textures of `textures`, caches whose element unmounted, first in line for
+    /// eviction: one mounted again finds its texture, but under the budget mounted caches outlast it.
+    fn release(&mut self, textures: &mut Vec<u64>) {
+        for texture in textures.drain(..) {
+            if let Some(t) = self.retained.iter_mut().find(|t| t.cache.is_some_and(|(n, _)| n == texture)) {
+                t.last_used = 0;
             }
         }
     }

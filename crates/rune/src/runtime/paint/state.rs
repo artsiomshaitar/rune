@@ -123,6 +123,8 @@ pub(crate) struct PaintState {
     pub(super) cache_paint_scratch: Vec<u64>,
     pub(super) cache_inside_scratch: Vec<bool>,
     pub(in crate::runtime) node_caches: HashMap<NodeId, NodeCache>,
+    /// The cache textures this frame's caches have taken (`cache_texture`).
+    pub(super) cache_textures: HashSet<u64>,
     /// The device rows of each field with waiting paragraphs its last paint showed (`text_fill`).
     pub(in crate::runtime) text_rows: HashMap<NodeId, (f32, f32)>,
     /// Each still text piece's quads as it last drew them (`paint_content`), replaced in place
@@ -236,6 +238,7 @@ impl PaintState {
             cache_paint_scratch: Vec::new(),
             cache_inside_scratch: Vec::new(),
             node_caches: HashMap::default(),
+            cache_textures: HashSet::default(),
             text_rows: HashMap::default(),
             text_quads: quads::TextQuads::new(),
             gradient_glyphs: super::content::GradientGlyphCache::new(),
@@ -571,19 +574,24 @@ impl PaintState {
     ) {
         if !has_cache {
             if !self.node_caches.is_empty() { self.node_caches.clear(); }
-            released.extend(resident_caches.drain().map(|(id, _)| id));
-        } else {
-            if !self.node_caches.is_empty() {
-                self.node_caches.retain(|id, _| scene.contains(*id));
-            }
-            if !resident_caches.is_empty() {
-                resident_caches.retain(|&id, _| {
-                    let mounted = scene.contains(NodeId(id));
-                    if !mounted { released.push(id); }
-                    mounted
-                });
-            }
+            released.extend(resident_caches.drain().map(|(texture, _)| texture));
+        } else if !self.node_caches.is_empty() {
+            self.node_caches.retain(|id, c| {
+                let mounted = scene.contains(*id);
+                if !mounted && resident_caches.contains_key(&c.texture) { released.push(c.texture); }
+                mounted
+            });
         }
+    }
+
+    /// The texture node `id`'s cache goes by: its `path`, kept across a remount, or its id when
+    /// another cache took that path this frame (one leaving while another arrives at it).
+    pub(in crate::runtime) fn cache_texture(&mut self, id: NodeId, path: &str) -> u64 {
+        use std::hash::Hasher;
+        let mut h = rune_motion::Fx::default();
+        h.write(path.as_bytes());
+        let texture = h.finish() | 1 << 63;
+        if self.cache_textures.insert(texture) { texture } else { id.0 }
     }
 
     #[inline]

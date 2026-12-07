@@ -586,9 +586,13 @@ impl RuntimeCore {
                     h.finish()
                 };
                 let raster_scale = land.map_or(eff_scale, |t| t * s);
+                let texture = self.paint.cache_texture(node_id, &self.tree.nodes[i].path);
+                if let Some(entry) = self.paint.node_caches.get(&node_id) && entry.texture != texture {
+                    self.text.atlas.released_caches.push(entry.texture);
+                }
                 let (scale, pass, frame) =
-                    if let Some(entry) = self.paint.node_caches.get(&node_id) {
-                        let is_resident = self.text.atlas.resident_caches.get(&node_id.0) == Some(&entry.signature);
+                    if let Some(entry) = self.paint.node_caches.get(&node_id).filter(|e| e.texture == texture) {
+                        let is_resident = self.text.atlas.resident_caches.get(&texture) == Some(&entry.signature);
                         entry.open(raster_scale, s, self.settled, now, self.commit.commit_gen(), is_resident,
                             scale_motion, paint_hash, || self.paint.cache_check_scratch[i], glyph_count)
                     } else {
@@ -606,6 +610,7 @@ impl RuntimeCore {
                 *active_cache = Some(ActiveCache {
                     node_index: i,
                     node_id,
+                    texture,
                     instance_start: start_idx,
                     origin: [r[0], r[1]],
                     size: [w, h],

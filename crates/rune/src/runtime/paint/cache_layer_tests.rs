@@ -124,7 +124,7 @@ fn every_paint_cache_walk_matches_dev() {
             rt.text.atlas.resident_caches.clear();
             if let Some(entry) = rt.paint.node_caches.get_mut(&id) {
                 entry.glyphs = 17;
-                if resident { rt.text.atlas.resident_caches.insert(id.0, entry.signature); }
+                if resident { rt.text.atlas.resident_caches.insert(entry.texture, entry.signature); }
             }
             if let Some(entry) = &mut old.entry { entry.glyphs = 17; }
             rt.tree.nodes[i].static_scale = scale;
@@ -375,7 +375,7 @@ fn cached_subtree_without_material_elides_inner_quads_unchanged() {
     let first_instances = rt.instances.len();
     assert!(first_instances >= 5, "initial frame paints cached children + layer markers: {first_instances}");
     let sig = rt.paint.node_caches.get(&cache_id).expect("plain subtree must cache").signature;
-    rt.text.atlas.resident_caches.insert(cache_id.0, sig);
+    rt.text.atlas.resident_caches.insert(rt.paint.node_caches[&cache_id].texture, sig);
 
     rt.update(|x, tx| { *x = 120.0; tx.motion(crate::Spring::new(0.3, 0.0)); });
     rt.frame(1.0 / 60.0);
@@ -409,7 +409,7 @@ fn cached_subtree_with_fallback_material_reuses_cache_and_keeps_material_list() 
     assert_eq!(expected_materials.len(), 1);
     assert_eq!(expected_materials[0].rect, [20.0, 16.0, 240.0, 96.0]);
     let entry = rt.paint.node_caches.get(&cache_id).expect("fallback-only material subtree must cache");
-    rt.text.atlas.resident_caches.insert(cache_id.0, entry.signature);
+    rt.text.atlas.resident_caches.insert(rt.paint.node_caches[&cache_id].texture, entry.signature);
 
     // Animate an unrelated sibling outside the cache: inner quads must elide (3 inner quads -> 0),
     // leaving [KIND_LAYER, KIND_LAYER_END, mover] = 3 instances instead of rebuilding all 6.
@@ -449,7 +449,7 @@ fn elided_cached_material_tracks_ancestor_translation_scale_and_opacity() {
     rt.frame(0.0);
     let cache_id = rt.tree.nodes.iter().find(|n| n.key.as_deref() == Some("mat-cache")).unwrap().id;
     let sig = rt.paint.node_caches.get(&cache_id).expect("cached").signature;
-    rt.text.atlas.resident_caches.insert(cache_id.0, sig);
+    rt.text.atlas.resident_caches.insert(rt.paint.node_caches[&cache_id].texture, sig);
 
     // 1. Translation via ancestor live_offset: inner quads elide and replayed rect shifts by (dx, dy) * 2.
     off.set([25.0, 15.0]);
@@ -511,7 +511,7 @@ fn cached_material_stays_in_wayland_blur_region_when_wayland_mode_is_active() {
     rt.frame(0.0);
     let cache_id = rt.tree.nodes.iter().find(|n| n.key.as_deref() == Some("mat-cache")).unwrap().id;
     let sig = rt.paint.node_caches.get(&cache_id).expect("fallback caches").signature;
-    rt.text.atlas.resident_caches.insert(cache_id.0, sig);
+    rt.text.atlas.resident_caches.insert(rt.paint.node_caches[&cache_id].texture, sig);
     assert!(rt.paint.wayland_material_blurs().is_empty());
 
     // Turn Wayland blur mode on and animate an unrelated sibling: the cached raster is bypassed
@@ -647,7 +647,7 @@ fn cached_material_clipped_out_with_shadow_is_not_listed_on_paint_or_elide_and_r
     assert!(rt.paint.windows_material_draws().is_empty(), "paint pass must not list clipped-out cached Windows draw");
     let cache_id = rt.tree.nodes.iter().find(|n| n.key.as_deref() == Some("mat-cache")).unwrap().id;
     let sig = rt.paint.node_caches.get(&cache_id).expect("cached").signature;
-    rt.text.atlas.resident_caches.insert(cache_id.0, sig);
+    rt.text.atlas.resident_caches.insert(rt.paint.node_caches[&cache_id].texture, sig);
 
     // Frame 2 (RasterPass::Elide): still above the clip with shadow reaching in.
     off.set([0.0, 2.0]);
@@ -666,4 +666,15 @@ fn cached_material_clipped_out_with_shadow_is_not_listed_on_paint_or_elide_and_r
     rt.frame(1.0 / 60.0);
     assert!(rt.system_materials().is_empty(), "elide pass must drop cached material once it leaves the clip");
     assert!(rt.paint.windows_material_draws().is_empty());
+}
+
+#[test]
+fn a_cache_texture_goes_by_its_path_unless_another_cache_took_it_this_frame() {
+    let mut rt = Runtime::new((), |_, _| crate::el(), (8.0, 8.0), Env::new(true, 1.0));
+    let path = rt.paint.cache_texture(NodeId(7), "a/b");
+    assert_ne!(path, 7);
+    assert_eq!(rt.paint.cache_texture(NodeId(8), "a/b"), 8, "one leaving while another arrives keeps its own");
+    rt.invalidate();
+    rt.frame(0.0);
+    assert_eq!(rt.paint.cache_texture(NodeId(9), "a/b"), path, "a remount finds it");
 }

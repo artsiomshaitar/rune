@@ -253,12 +253,12 @@ pub struct Atlas {
     /// this atlas made itself. `None` when `dirty` was set from outside, which uploads the full
     /// width of its rows.
     dirty_rect: Option<(u32, u32, u32, u32)>,
-    /// `(node_id, signature)` of `El::cache` targets currently resident in the GPU renderer.
+    /// `(texture, signature)` of `El::cache` targets currently resident in the GPU renderer: the
+    /// texture key is what a cache's element goes by across remounts, its path.
     #[doc(hidden)]
     pub resident_caches: HashMap<u64, u64>,
-    /// Node ids taken out of `resident_caches` because their `El::cache` state was dropped (the
-    /// element unmounted) since the renderer last prepared its layers: no later frame draws
-    /// their textures.
+    /// Texture keys of `El::cache` state dropped because its element unmounted since the
+    /// renderer last prepared its layers: their textures go first under the budget.
     #[doc(hidden)]
     pub released_caches: Vec<u64>,
     /// Set by the GPU renderer, which composites an `El::cache` texture drawn at another pose
@@ -266,7 +266,7 @@ pub struct Atlas {
     #[doc(hidden)]
     pub composites_rasters: bool,
     /// This frame's `El::cache` layers whose contents were drawn at another pose than their
-    /// scope's rect, which composites them: node id to the device-pixel rect `[x, y, w, h]` they
+    /// scope's rect, which composites them: texture key to the device-pixel rect `[x, y, w, h]` they
     /// were drawn in.
     #[doc(hidden)]
     pub cache_rasters: HashMap<u64, [f32; 4]>,

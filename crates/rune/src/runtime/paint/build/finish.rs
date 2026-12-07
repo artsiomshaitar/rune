@@ -136,6 +136,7 @@ impl RuntimeCore {
         self.paint.shader_clocks_active = false;
         self.paint.element_shaders.clear();
         if !self.text.atlas.cache_rasters.is_empty() { self.text.atlas.cache_rasters.clear(); }
+        if !self.paint.cache_textures.is_empty() { self.paint.cache_textures.clear(); }
         self.paint.has_compositor_markers = false;
         self.paint.animated_icons = false;
         self.paint.animated_icons_shown = false;

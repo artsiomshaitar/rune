@@ -79,6 +79,8 @@ pub(in crate::runtime) struct CachedMaterial {
 
 #[derive(Clone, Debug)]
 pub(in crate::runtime) struct NodeCache {
+    /// What its texture goes by (`ActiveCache::texture`).
+    pub(in crate::runtime) texture: u64,
     pub(in crate::runtime) signature: u64,
     pub(in crate::runtime) raster_scale: f32,
     pub(in crate::runtime) scale: ScaleSettle,
@@ -96,6 +98,9 @@ pub(in crate::runtime) struct NodeCache {
 pub(in crate::runtime) struct ActiveCache {
     pub(in crate::runtime) node_index: usize,
     pub(in crate::runtime) node_id: NodeId,
+    /// What its texture goes by in the renderer, `resident_caches` and its signature: its
+    /// element's path, so a remount finds the texture it left (`PaintState::cache_texture`).
+    pub(in crate::runtime) texture: u64,
     pub(in crate::runtime) instance_start: usize,
     pub(in crate::runtime) origin: [f32; 2],
     pub(in crate::runtime) size: [f32; 2],
@@ -400,7 +405,7 @@ impl state::PaintState {
                     #[cfg(any(test, all(target_os = "windows", feature = "windows-system-material")))]
                     &mut self.windows_material_draws,
                 );
-                Self::seal_cache_marker(instances, marks, track_marks, start, rect, ac.node_id, sig);
+                Self::seal_cache_marker(instances, marks, track_marks, start, rect, ac.texture, sig);
                 *glyph_count += glyphs;
                 return;
             }
@@ -415,13 +420,13 @@ impl state::PaintState {
             if track_marks {
                 marks.truncate(instances.len());
             }
-            self.evict_cache(text, ac.node_id);
+            self.evict_cache(text, ac.node_id, ac.texture);
             return;
         }
 
         let bounds = cached_bounds([at[0], at[1], at[0] + at[2], at[1] + at[3]], &instances[start + 1..]);
         let mut h = rune_motion::Fx::default();
-        h.write_u64(ac.node_id.0);
+        h.write_u64(ac.texture);
         // Blur is baked into the target, unlike opacity and clipping on the composite.
         h.write_u32(instances[start].params[2].to_bits());
         h.write_u8(self.srgb_blend as u8 | (text.smoothing as u8) << 1);
@@ -446,7 +451,7 @@ impl state::PaintState {
         let bw = (b2 - b0).max(0.0);
         let bh = (b3 - b1).max(0.0);
         if bw > crate::render::MAX_CACHE_DIM as f32 || bh > crate::render::MAX_CACHE_DIM as f32 {
-            self.evict_cache(text, ac.node_id);
+            self.evict_cache(text, ac.node_id, ac.texture);
             let before = instances.len();
             let opacity = instances[start].fill[3];
             crate::render::end_layer(instances, surfaces, marks, start, surface_start);
@@ -459,7 +464,7 @@ impl state::PaintState {
         if sig == 0 { sig = 1; }
         let rel_bounds = [b0 - origin[0], b1 - origin[1], b2 - origin[0], b3 - origin[1]];
         let glyphs = *glyph_count - glyph_start;
-        let is_resident = text.atlas.resident_caches.get(&ac.node_id.0) == Some(&sig);
+        let is_resident = text.atlas.resident_caches.get(&ac.texture) == Some(&sig);
         if cached_materials.is_empty()
             && let Some(prev) = self.node_caches.get_mut(&ac.node_id)
         {
@@ -467,6 +472,7 @@ impl state::PaintState {
             cached_materials.clear();
         }
         self.node_caches.insert(ac.node_id, NodeCache {
+            texture: ac.texture,
             signature: sig,
             raster_scale,
             scale: ac.scale,
@@ -482,22 +488,22 @@ impl state::PaintState {
         }
         let rect = if matches!(ac.pass, RasterPass::Land { .. }) {
             if instances.len() > start + 1 {
-                text.atlas.cache_rasters.insert(ac.node_id.0, [b0, b1, bw, bh]);
+                text.atlas.cache_rasters.insert(ac.texture, [b0, b1, bw, bh]);
             }
             composite_rect(ac.origin, rel_bounds, k)
         } else {
             [b0, b1, bw, bh]
         };
-        Self::seal_cache_marker(instances, marks, track_marks, start, rect, ac.node_id, sig);
+        Self::seal_cache_marker(instances, marks, track_marks, start, rect, ac.texture, sig);
     }
 
     /// Finishes a cached layer's marker at `rect`, naming its cache entry and signature, and
     /// closes the layer.
-    fn seal_cache_marker(instances: &mut Vec<Instance>, marks: &mut Vec<u32>, track_marks: bool, start: usize, rect: [f32; 4], id: NodeId, sig: u64) {
+    fn seal_cache_marker(instances: &mut Vec<Instance>, marks: &mut Vec<u32>, track_marks: bool, start: usize, rect: [f32; 4], texture: u64, sig: u64) {
         let marker = &mut instances[start];
         marker.rect = rect;
         marker.params[3] = 1.0;
-        marker.radii = crate::render::pack_u64_f32(id.0);
+        marker.radii = crate::render::pack_u64_f32(texture);
         marker.uv = crate::render::pack_u64_f32(sig);
         instances.push(Instance::end_layer());
         if track_marks {
@@ -609,8 +615,8 @@ impl state::PaintState {
         }
     }
 
-    fn evict_cache(&mut self, text: &mut TextSystem, id: NodeId) {
+    fn evict_cache(&mut self, text: &mut TextSystem, id: NodeId, texture: u64) {
         self.node_caches.remove(&id);
-        text.atlas.resident_caches.remove(&id.0);
+        text.atlas.resident_caches.remove(&texture);
     }
 }
