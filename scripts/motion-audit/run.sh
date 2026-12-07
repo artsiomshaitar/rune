@@ -11,7 +11,7 @@ MOTION_GATE_OUT="$O/matched-offset.gate.txt" sh scripts/motion-audit/scenarios/m
 MOTION_GATE_OUT="$O/matched-rotation.gate.txt" sh scripts/motion-audit/scenarios/matched-rotation.sh
 cargo build --release -p todo -p settings -p kit-gallery -p odometer -p matched -p playground
 cargo build --release -p rune-kit --features rune/tooling --example shell --example tab_strip
-cargo build --release -p rune --features tooling --example growth_reorder --example keep_stuck --example sticky --example scroll_keys --example scroll_anchor --example text_glide --example one_snap --example matched_zoom --example hold_layout
+cargo build --release -p rune --features tooling --example growth_reorder --example keep_stuck --example sticky --example scroll_keys --example scroll_anchor --example text_glide --example one_snap --example matched_zoom --example hold_layout --example cache_focus
 B=${CARGO_TARGET_DIR:-target}/release
 SH=$B/examples/shell
 GR=$B/examples/growth_reorder
@@ -71,4 +71,5 @@ run matched-in-place  4.2 $B/matched --scene in-place --script $S/matched-in-pla
 run playground-hover-press 3.0 $B/playground --size 960x560 --playground "Controls/Buttons/Hover & press" --script $S/playground-hover-press.json
 run playground-loops-press 4.6 $B/playground --size 960x560 --playground "Controls/Motion/Loops & press offset" --script $S/playground-loops-press.json
 run hold-layout       3.5 $B/examples/hold_layout --script $S/hold-layout.json
+run cache-focus       3.2 $B/examples/cache_focus --script $S/cache-focus.json
 ls "$O"

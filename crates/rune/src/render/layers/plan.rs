@@ -30,6 +30,9 @@ pub(super) struct Layer {
     pub(super) cache: Option<(u64, u64)>,
     /// Whether `cache` matched a retained texture at the start of `prepare_layers`.
     pub(super) cached_hit: bool,
+    /// Where a cache's contents are drawn, `[x, y, w, h]`, when that isn't where it shows
+    /// (`edges`): its texture is drawn there and composited, scaled, at `edges`.
+    pub(super) raster: Option<[f32; 4]>,
     pub(super) planned: Planned,
     /// `Instance::turned`: the composite turns `angle` radians about `pivot`.
     pub(super) turn: Option<(f32, [f32; 2])>,
@@ -455,7 +458,7 @@ impl Planner {
                 self.dispositions[index] = Disposition::Inline;
                 continue;
             }
-            let mut bounds = rect;
+            let mut bounds = layer.raster.unwrap_or(rect);
             let bucket = bucket_of(bounds).0;
             let mut cache = None;
             if let Some((node, sig)) = layer.cache {
@@ -479,7 +482,7 @@ impl Planner {
                         self.moves.push(Move::Drop(Kept::Retained(at)));
                     }
                     // Drawn like an uncached group, it only needs the part that shows.
-                    bounds = rect_of(layer.vis);
+                    if layer.raster.is_none() { bounds = rect_of(layer.vis); }
                 }
             }
             let additive_parent = layer.parent.is_some_and(|p| plan[p].blend == Blend::PlusLighter);

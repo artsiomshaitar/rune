@@ -3,6 +3,7 @@ use super::*;
 
 pub(in crate::runtime) mod drag_preview;
 mod finish;
+mod land;
 mod layers;
 pub(in crate::runtime) mod pose;
 mod primitives;
@@ -11,28 +12,20 @@ pub(in crate::runtime) mod subtree;
 impl RuntimeCore {
     pub(in crate::runtime) fn build(&mut self) -> bool {
         let (_paint_time, _blend) = (crate::frame::profile::Scope::new(crate::frame::profile::Phase::Paint), crate::theme::scope(self.paint.srgb_blend));
+        let walk = self.begin_paint_frame(self.env.scale);
+        let walk = self.walk(0..walk.n_nodes, walk);
+        self.finish_paint_frame(walk.layers, walk.active_cache, walk.glyph_count, walk.video_signature, walk.ambient)
+    }
+
+    /// Paints the nodes at `paint` in paint order, carrying `walk`'s open layers and counts on.
+    fn walk(&mut self, paint: std::ops::Range<usize>, walk: finish::PaintFrameInit) -> finish::PaintFrameInit {
         let s = self.env.scale;
         let snap_px = |v: f32| grid(v, s) * s;
-        let finish::PaintFrameInit {
-            video_clock,
-            mut video_signature,
-            n_nodes,
-            sel_ranges,
-            mark_ranges,
-            now,
-            vp,
-            mut glyph_count,
-            mut ambient,
-            mut layers,
-            paint_state_hash,
-            flying,
-            tree_order,
-            default_ring,
-            mut active_cache,
-        } = self.begin_paint_frame(s);
+        let finish::PaintFrameInit { video_clock, mut video_signature, n_nodes, mut sel_ranges, mut mark_ranges, now, vp, mut glyph_count, mut ambient,
+            mut layers, paint_state_hash, flying, tree_order, default_ring, mut active_cache, land } = walk;
         // One past the subtree the last one copied from the last paint.
         let mut skip_to = 0;
-        for paint_index in 0..n_nodes {
+        for paint_index in paint {
             if paint_index < skip_to { continue; }
             let i = if tree_order { self.paint.layer_paint_order[paint_index] } else { paint_index };
             if let Some(rank) = self.paint.paint_rank.as_mut() {
@@ -50,16 +43,17 @@ impl RuntimeCore {
             if lift || raised {
                 self.close_layers(None, &mut layers, &mut active_cache, &mut glyph_count);
             }
-            self.keep_close(Some(node_parent), &mut layers, &mut active_cache, &mut glyph_count);
+            if land.is_none() { self.keep_close(Some(node_parent), &mut layers, &mut active_cache, &mut glyph_count); }
             self.close_layers(Some(node_parent), &mut layers, &mut active_cache, &mut glyph_count);
-            self.keep_open(i, glyph_count);
+            if land.is_none() { self.keep_open(i, glyph_count); }
+            let mut pinh = node_parent.map_or_else(|| self.root_inh(), |pr| self.paint.inh_scratch[pr]);
+            if land == Some(i) { pinh = self.landed_inh(pinh); }
             let n = &self.tree.nodes[i];
             if n.material.is_some() {
                 self.paint.has_materials = true;
             }
             let Some(mut p) = self.scene.presented(n.id) else { continue };
             let presented_y = p.rect.y;
-            let mut pinh = n.parent.map_or_else(|| self.root_inh(), |pr| self.paint.inh_scratch[pr]);
             let snap_disabled = pinh.snap_off() || n.vis_flags.no_pixel_snap();
             if snap_disabled && let Some(exact) = self.scene.exact_rect(n.id) {
                 p.rect = exact;
@@ -135,7 +129,7 @@ impl RuntimeCore {
             } else {
                 1.0
             };
-            if let Some(len) = self.keep_or_paint(i, &pinh, pcold_buf.as_ref(), &mut glyph_count) {
+            if land.is_none() && let Some(len) = self.keep_or_paint(i, &pinh, pcold_buf.as_ref(), &mut glyph_count) {
                 skip_to = paint_index + len;
                 continue;
             }
@@ -224,7 +218,7 @@ impl RuntimeCore {
                 [0.0; 2]
             };
             let loop_scale = track.and_then(|l| l.scale(lnow, self.reduced_motion));
-            let static_k = if n.scale_track { self.scene.get(n.id, P_SCALE).unwrap_or(n.static_scale) } else { n.static_scale };
+            let static_k = if !n.scale_track { n.static_scale } else { land.and_then(|_| self.scene.store().target(n.id, P_SCALE)).or_else(|| self.scene.get(n.id, P_SCALE)).unwrap_or(n.static_scale) };
             let own_sc_rest = p.transform.scale.x * press_k * loop_scale.unwrap_or(1.0);
             let own_sc = own_sc_rest * static_k;
             // An `El::scale` or `El::live_scale` an app drives from a slider, wheel or pinch
@@ -235,7 +229,7 @@ impl RuntimeCore {
             let has_live_scale = n.live.iter().any(|b| b.property == crate::live::Property::Scale);
             let tracked_scale = if has_live_scale { static_k * p.transform.scale.x } else { static_k };
             let store = self.scene.store();
-            let p_scale_anim = n.scale_track && store.is_animating(n.id, P_SCALE);
+            let p_scale_anim = land.is_none() && n.scale_track && store.is_animating(n.id, P_SCALE);
             let p_scale_target = if !has_live_scale && p_scale_anim {
                 Some(store.target(n.id, P_SCALE).unwrap_or(tracked_scale))
             } else {
@@ -244,7 +238,7 @@ impl RuntimeCore {
             let scale_settling = if let Some(target) = p_scale_target {
                 self.paint.static_scales.insert(n.id, ScaleSettle::Still(target));
                 false
-            } else if tracked_scale != 1.0 || has_live_scale || self.paint.static_scales.contains_key(&n.id) {
+            } else if land.is_none() && (tracked_scale != 1.0 || has_live_scale || self.paint.static_scales.contains_key(&n.id)) {
                 pose::step_static_scale(&mut self.paint.static_scales, &mut self.paint.scale_frame, n.id, tracked_scale, self.t, self.settled, has_live_scale)
             } else { false };
             let own_loop_scaling = loop_scale.is_some() && track.is_some_and(|l| !self.reduced_motion && l.active(lnow));
@@ -375,7 +369,7 @@ impl RuntimeCore {
                     && r_exact[3].max(r_exact[1]) >= clip[1].max(vp[1]) - m && r_exact[1] <= clip[3].min(vp[3]) + m
             });
             let unscaled = (sc - 1.0).abs() <= 1e-5 && anchor == anchor_to;
-            let animating = p.flags & (rune_motion::flags::ANIMATED | rune_motion::flags::ANCESTOR_ANIMATED) != 0;
+            let animating = land.is_none() && p.flags & (rune_motion::flags::ANIMATED | rune_motion::flags::ANCESTOR_ANIMATED) != 0;
             let opens_snap_layer = (own_sc - 1.0).abs() > 1e-5 || (n.above.is_some() && !unscaled);
             let steps = pinh.snap_steps() || n.vis.cold.get().is_some_and(|c| c.motion_snaps);
             let rest = if snaps && animating && !steps { self.scene.rest(n.id) } else { None };
@@ -495,7 +489,7 @@ impl RuntimeCore {
             let rigid = [pinh.rigid[0] * s, pinh.rigid[1] * s + pcold.snap_phase];
             let (self_origin_px, self_delta_px) = (self_origin_state.0.map(|v| v * s), self_origin_state.1.map(|v| v * s));
             let snap_layer = if can_snap && opens_snap_layer {
-                self.paint.pixel_snap.layer(n.id, (r_paint_exact, raw_edges.map(snap_px)), rigid, pinh.in_cache() || n.vis_flags.cache())
+                self.paint.pixel_snap.layer(n.id, (r_paint_exact, raw_edges.map(snap_px)), rigid, pinh.in_cache() || n.vis_flags.cache(), land.is_some())
             } else {
                 pcold.snap_layer
             };
@@ -682,7 +676,7 @@ impl RuntimeCore {
                         && sh[3] > oc[1].max(vp[1] - filter_margin) && sh[1] < oc[3].min(vp[3] + filter_margin)
                 }
             };
-            if self.frame.live.visible() && base_opacity >= 1.0 / 255.0 && !self.reduced_motion && loop_vis {
+            if land.is_none() && self.frame.live.visible() && base_opacity >= 1.0 / 255.0 && !self.reduced_motion && loop_vis {
                 self.motion.schedule_loop_wake(&mut self.paint, &self.scene, self.clock, self.time_scale, node_id, lnow, now, &mut ambient);
             }
 
@@ -699,11 +693,12 @@ impl RuntimeCore {
                 hit_origin,
                 primitive_start,
                 surface_start,
+                land: lands,
             } = self.open_node_layers(layers::NodeLayers {
                 i, s, now, p: &p, pinh: &pinh, pcold: &pcold, r, r_exact: r_paint_exact, radii, w, h, sc,
                 scale_target: p_scale_tracked.then_some(scale_target),
                 m, base_own, base_opacity, effective_opacity, paint_own, loop_value, loop_vis, hairline_alpha, mark, visible, dissolve,
-                additive_parent, is_flight, allow_cache: true, own_turn,
+                additive_parent, is_flight, allow_cache: land.is_none(), land_root: land == Some(i), own_turn,
                 node_turn: node_turn.as_ref(),
                 next, scale_motion, vp, paint_state_hash, glyph_count,
                 clip: &mut clip,
@@ -719,7 +714,7 @@ impl RuntimeCore {
             let n = &self.tree.nodes[i];
             // Native input readiness follows focus, not entrance opacity. An input
             // mounting at opacity zero still needs its IME area in this frame.
-            let input_caret = n.input.as_ref().filter(|input| input.edit.focused && self.can_focus(i) && !self.node_disabled(i))
+            let input_caret = n.input.as_ref().filter(|input| land.is_none() && input.edit.focused && self.can_focus(i) && !self.node_disabled(i))
                 .filter(|_| !self.motion.flights().iter().any(|f| n.key.as_deref() == Some(&f.source_key)
                     && f.alphas(f.destination, now, self.reduced_motion).0 > 0.0))
                 .and_then(|_| input_caret(n, r, sc, s, gliding, &mut self.edit.input_scroll));
@@ -729,7 +724,7 @@ impl RuntimeCore {
                     self.edit.ime_option_as_alt = crate::OptionAsAlt::None;
                     self.edit.ime_purpose = crate::ImePurpose::Normal;
                 }
-            } else if n.ime_cursor && self.ime_area.is_none() && self.allowed(i) && !self.subtree_exiting(i) {
+            } else if land.is_none() && n.ime_cursor && self.ime_area.is_none() && self.allowed(i) && !self.subtree_exiting(i) {
                 self.ime_area = Some(app_ime::area(r, s));
                 self.edit.ime_option_as_alt = n.ime_option_as_alt;
                 self.edit.ime_purpose = n.ime_purpose;
@@ -792,9 +787,13 @@ impl RuntimeCore {
                 group, hover_owner, group_hidden, pressed, press_to, press_k, press_anchor,
                 hit_press_off, press_off_by, anchor, anchor_to, blur, m, visible, isolate,
                 in_cache, open_cache, skip_paint, is_flight, raised, own_scale_moving,
-                scale_motion, cover, own_turn, node_turn, turn_index, growth_bottom, drift,
+                scale_motion, cover, own_turn, node_turn, turn_index, growth_bottom, drift, land: land.is_some(),
             });
+            if lands {
+                finish::PaintFrameInit { video_signature, sel_ranges, mark_ranges, glyph_count, ambient, layers, active_cache, .. } = self.paint_landed(i, paint_index,
+                    finish::PaintFrameInit { video_clock, video_signature, n_nodes, sel_ranges, mark_ranges, now, vp, glyph_count, ambient, layers, paint_state_hash, flying, tree_order, default_ring, active_cache, land });
+            }
         }
-        self.finish_paint_frame(layers, active_cache, glyph_count, video_signature, ambient)
+        finish::PaintFrameInit { video_clock, video_signature, n_nodes, sel_ranges, mark_ranges, now, vp, glyph_count, ambient, layers, paint_state_hash, flying, tree_order, default_ring, active_cache, land }
     }
 }

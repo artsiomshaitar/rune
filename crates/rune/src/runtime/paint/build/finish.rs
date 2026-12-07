@@ -17,6 +17,9 @@ pub(super) struct PaintFrameInit {
     pub(super) tree_order: bool,
     pub(super) default_ring: Option<usize>,
     pub(super) active_cache: Option<ActiveCache>,
+    /// While drawing a cache at the pose its scale spring lands at (`RasterPass::Land`), the
+    /// cache's node: nothing but its instances comes out of the walk.
+    pub(super) land: Option<usize>,
 }
 
 pub(super) struct NodeFinish<'a> {
@@ -94,6 +97,9 @@ pub(super) struct NodeFinish<'a> {
     pub(super) growth_bottom: Option<f32>,
     /// How far offsets of boxes that don't pixel-snap move it (`InhCold::snap_drift`).
     pub(super) drift: [f32; 2],
+    /// Drawn at a cache's landing pose (`RasterPass::Land`): only its instances and what its
+    /// children inherit count.
+    pub(super) land: bool,
 }
 
 impl RuntimeCore {
@@ -129,6 +135,7 @@ impl RuntimeCore {
         self.paint.videos_active = false;
         self.paint.shader_clocks_active = false;
         self.paint.element_shaders.clear();
+        if !self.text.atlas.cache_rasters.is_empty() { self.text.atlas.cache_rasters.clear(); }
         self.paint.has_compositor_markers = false;
         self.paint.animated_icons = false;
         self.paint.animated_icons_shown = false;
@@ -211,6 +218,7 @@ impl RuntimeCore {
             tree_order,
             default_ring,
             active_cache,
+            land: None,
         }
     }
 
@@ -226,7 +234,7 @@ impl RuntimeCore {
             group, hover_owner, group_hidden, pressed, press_to, press_k, press_anchor,
             hit_press_off, press_off_by, anchor, anchor_to, blur, m, visible, isolate, in_cache,
             open_cache, skip_paint, is_flight, raised, own_scale_moving, scale_motion, cover,
-            own_turn, node_turn, turn_index, growth_bottom, drift,
+            own_turn, node_turn, turn_index, growth_bottom, drift, land,
         } = d;
             let eff_brightness = {
                 let n = &self.tree.nodes[i];
@@ -250,13 +258,13 @@ impl RuntimeCore {
             };
             if (eff_brightness - 1.0).abs() > 1e-6 {
                 blend::apply_instances_brightness(&mut self.instances[first_instance..], eff_brightness, self.paint.srgb_blend);
-                self.paint.keep.cycles.drop_slot_for(i);
+                if !land { self.paint.keep.cycles.drop_slot_for(i); }
             }
-            if self.paint.keep.cycles.has_open_cycle() {
+            if !land && self.paint.keep.cycles.has_open_cycle() {
                 self.paint.keep.cycles.observe_node(i, self.paint.node_animated_icon);
             }
             let final_hit_opacity = hit_opacity * kids_fade;
-            if final_hit_opacity != effective_opacity {
+            if !land && final_hit_opacity != effective_opacity {
                 self.paint.keep.cycles.sync_leaf_hit_scale(i, effective_opacity, final_hit_opacity);
             }
             let packed_fade = crate::render::pack_fade(fade, fade_origin, clip);
@@ -301,7 +309,7 @@ impl RuntimeCore {
                 let (own, origin) = self.scroll_edge_fade(i, f, rs, sc * s, p.rect.edges()[3]);
                 inherit_fade(&mut fade, &mut fade_origin, origin, own);
                 let root_inh = self.root_inh();
-                self.paint.note_slide(&self.tree.nodes, &self.motion, &self.scene, self.instances.len(), s, self.viewport, self.reduced_motion, root_inh, i, outer, rect_pt, rs, (if unscaled { 1.0 } else { sc }, sc));
+                if !land { self.paint.note_slide(&self.tree.nodes, &self.motion, &self.scene, self.instances.len(), s, self.viewport, self.reduced_motion, root_inh, i, outer, rect_pt, rs, (if unscaled { 1.0 } else { sc }, sc)); }
             } else if n.collapsing {
                 clip = intersect(r, clip);
             }
@@ -329,7 +337,7 @@ impl RuntimeCore {
                 let (drawn, hold) = st.drawn.draw(exact, st.offset as f32, pinned, s);
                 let commit_gen = self.commit.commit_gen();
                 let sample = st.snap_phase.needs_sample(commit_gen, pinned, s).then(|| self.scroll_snap_sample(i));
-                let phase_px = if let Some(st) = self.scroll.scrolls.get_mut(&self.tree.nodes[i].id) {
+                let phase_px = if !land && let Some(st) = self.scroll.scrolls.get_mut(&self.tree.nodes[i].id) {
                     (st.held, st.drawn) = (held, hold);
                     match sample {
                         Some((tail, tail_settled, virtual_before)) => st.snap_phase.step(SnapEvent::Paint {
@@ -446,6 +454,7 @@ impl RuntimeCore {
             let (hit_opacity, hit_rect) = if effective_opacity > 0.001 { (effective_opacity, rect_pt) }
                 else if group_hidden { (hit_opacity, intersect(rect_pt, pcold.group_rect)) }
                 else { (hit_opacity, rect_pt) };
+            if land { return; }
             self.register_node_hits(i, pinh.clip, (hit_opacity, visible), hit_rect, (press_k, press_anchor, hit_press_off));
             if self.tree.has_sticky {
                 self.fade_below_header(i, s);

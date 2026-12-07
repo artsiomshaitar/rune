@@ -392,8 +392,10 @@ impl Glides {
     /// Node `id` has its own scale and heads a layer: `r` is its drawn rect and `unscaled` the
     /// same rect before the scales on it and above it (device px edges), and `rigid` its rigid
     /// translation (device px). `cached` content snaps without easing, as its raster isn't
-    /// redrawn while the correction eases. The returned index goes in `Inherit::layer`.
-    pub(in crate::runtime) fn layer(&mut self, id: NodeId, (r, unscaled): ([f32; 4], [f32; 4]), rigid: [f32; 2], cached: bool) -> u32 {
+    /// redrawn while the correction eases. `rested` asks for it as it will be once it holds still
+    /// ([`Self::rested`]). The returned index goes in `Inherit::layer`.
+    pub(in crate::runtime) fn layer(&mut self, id: NodeId, (r, unscaled): ([f32; 4], [f32; 4]), rigid: [f32; 2], cached: bool, rested: bool) -> u32 {
+        if rested { return self.rested(0, Some((r, unscaled, rigid))); }
         let cur: [f32; 4] = core::array::from_fn(|k| r[k] - rigid[k % 2]);
         let (t, frame, size) = (self.t, self.frame, self.size);
         let l = self.layers.entry(id).or_insert(Layer { rect: cur, seen: frame, phase: LayerPhase::Rest { since: f64::NEG_INFINITY }, outs: [(cur, 0.0); 2] });
@@ -430,6 +432,23 @@ impl Glides {
         let outs = l.outs.map(|(rest, w)| if w > 0.0 { (affine(cur, rest), w * (1.0 - to)) } else { (IDENTITY, 0.0) });
         let near = ((1.0 - far(r, unscaled)) / (1.0 - 1.0 / 16.0)).clamp(0.0, 1.0);
         self.now.push(LayerSnap { to, near, outs, rigid });
+        self.now.len() as u32
+    }
+
+    /// Layer `layer` (an `Inherit::layer`, 0 for none) as it hands down once it has held still
+    /// long enough to sit on the grid, scaled away from 1, or a new one for a node with its own
+    /// scale whose drawn rect is `r`, `unscaled` before its scales, and `rigid` as in
+    /// [`Self::layer`]. Nothing a node keeps between frames changes.
+    pub(in crate::runtime) fn rested(&mut self, layer: u32, own: Option<([f32; 4], [f32; 4], [f32; 2])>) -> u32 {
+        let snap = match own {
+            Some((r, unscaled, rigid)) => {
+                let near = ((1.0 - far(r, unscaled)) / (1.0 - 1.0 / 16.0)).clamp(0.0, 1.0);
+                LayerSnap { to: 1.0, near, outs: [(IDENTITY, 0.0); 2], rigid }
+            }
+            None if layer == 0 => return 0,
+            None => LayerSnap { to: 1.0, near: 0.0, outs: [(IDENTITY, 0.0); 2], ..self.now[layer as usize - 1] },
+        };
+        self.now.push(snap);
         self.now.len() as u32
     }
 
@@ -766,7 +785,7 @@ mod layer_tests {
         let mut g = Glides::default();
         let paint = |g: &mut Glides, t: f64, r: [f32; 4]| {
             g.begin_frame(t, [800.0, 600.0]);
-            g.layer(id, (r, r), [0.0; 2], false);
+            g.layer(id, (r, r), [0.0; 2], false, false);
             (g.layers[&id].phase, g.now[0].to)
         };
         let (a, b) = ([10.3, 10.3, 50.3, 50.3], [12.6, 10.3, 52.6, 50.3]);

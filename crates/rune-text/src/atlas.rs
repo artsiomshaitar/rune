@@ -261,6 +261,15 @@ pub struct Atlas {
     /// their textures.
     #[doc(hidden)]
     pub released_caches: Vec<u64>,
+    /// Set by the GPU renderer, which composites an `El::cache` texture drawn at another pose
+    /// than the one it shows at (`cache_rasters`). Without it, a cache draws where it shows.
+    #[doc(hidden)]
+    pub composites_rasters: bool,
+    /// This frame's `El::cache` layers whose contents were drawn at another pose than their
+    /// scope's rect, which composites them: node id to the device-pixel rect `[x, y, w, h]` they
+    /// were drawn in.
+    #[doc(hidden)]
+    pub cache_rasters: HashMap<u64, [f32; 4]>,
     /// Secondary and overflow shelf pages (`page >= 1` lives at `pages[page - 1]`).
     #[doc(hidden)]
     pub pages: Vec<AtlasPage>,
@@ -430,6 +439,8 @@ impl Atlas {
             dirty_rect: None,
             resident_caches: HashMap::new(),
             released_caches: Vec::new(),
+            composites_rasters: false,
+            cache_rasters: HashMap::new(),
             pages: Vec::new(),
             resets: 0,
             rasterized: 0,

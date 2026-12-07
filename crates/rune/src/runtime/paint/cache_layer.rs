@@ -53,6 +53,9 @@ pub(in crate::runtime) enum RasterPhase {
 pub(in crate::runtime) enum RasterPass {
     Paint { glyph_start: usize },
     Elide { glyphs: usize },
+    /// Painted at the pose the scale spring above lands at, `at` (device px `[x, y, w, h]`) and
+    /// effective scale `scale`, then composited scaled to where the layer shows now.
+    Land { glyph_start: usize, at: [f32; 4], scale: f32 },
 }
 
 /// One `MaterialDraw` recorded relative to a cached layer's origin, `raster_scale`, and outer
@@ -342,6 +345,16 @@ pub(in crate::runtime) fn cached_bounds(mut bounds: [f32; 4], insts: &[Instance]
     bounds
 }
 
+/// Where a texture with `rel_bounds` (device px from its layer's origin) shows when that origin
+/// is at `origin` and the texture is drawn `k` times its size.
+fn composite_rect(origin: [f32; 2], rel_bounds: [f32; 4], k: f32) -> [f32; 4] {
+    let b0 = (origin[0] + rel_bounds[0] * k).floor();
+    let b1 = (origin[1] + rel_bounds[1] * k).floor();
+    let b2 = (origin[0] + rel_bounds[2] * k).ceil();
+    let b3 = (origin[1] + rel_bounds[3] * k).ceil();
+    [b0, b1, (b2 - b0).max(0.0), (b3 - b1).max(0.0)]
+}
+
 impl state::PaintState {
     #[allow(clippy::too_many_arguments)]
     pub(in crate::runtime) fn close_cached_layer(
@@ -360,8 +373,9 @@ impl state::PaintState {
     ) {
         use std::hash::Hasher;
         let layer_grow = (3.0 * crate::render::layer_blur::sigma(instances[start].params[2])).ceil();
-        let glyph_start = match ac.pass {
-            RasterPass::Paint { glyph_start } => glyph_start,
+        let (glyph_start, at, raster_scale) = match ac.pass {
+            RasterPass::Paint { glyph_start } => (glyph_start, [ac.origin[0], ac.origin[1], ac.size[0], ac.size[1]], ac.cur_scale),
+            RasterPass::Land { glyph_start, at, scale } => (glyph_start, at, scale),
             RasterPass::Elide { glyphs } => {
                 let entry = self.node_caches.get_mut(&ac.node_id).expect("elided cache entry");
                 entry.scale = ac.scale;
@@ -370,10 +384,7 @@ impl state::PaintState {
                 } else {
                     ac.cur_scale / entry.raster_scale.max(1e-4)
                 };
-                let b0 = (ac.origin[0] + entry.rel_bounds[0] * k).floor();
-                let b1 = (ac.origin[1] + entry.rel_bounds[1] * k).floor();
-                let b2 = (ac.origin[0] + entry.rel_bounds[2] * k).ceil();
-                let b3 = (ac.origin[1] + entry.rel_bounds[3] * k).ceil();
+                let rect = composite_rect(ac.origin, entry.rel_bounds, k);
                 let sig = entry.signature;
                 // Replay recorded material draws translated to `ac.origin`, scaled by `k`, clipped
                 // to the cache's outer clip/viewport, and scaled by outer opacity so
@@ -389,13 +400,15 @@ impl state::PaintState {
                     #[cfg(any(test, all(target_os = "windows", feature = "windows-system-material")))]
                     &mut self.windows_material_draws,
                 );
-                Self::seal_cache_marker(instances, marks, track_marks, start, [b0, b1, (b2 - b0).max(0.0), (b3 - b1).max(0.0)], ac.node_id, sig);
+                Self::seal_cache_marker(instances, marks, track_marks, start, rect, ac.node_id, sig);
                 *glyph_count += glyphs;
                 return;
             }
         };
 
-        let mut cached_materials = self.capture_and_filter_cached_materials(ac);
+        let origin = [at[0], at[1]];
+        let k = ac.cur_scale / raster_scale.max(1e-4);
+        let mut cached_materials = self.capture_and_filter_cached_materials(ac, origin, k);
 
         if instances.len() == start + 1 && surfaces.len() == surface_start {
             instances.pop();
@@ -406,15 +419,15 @@ impl state::PaintState {
             return;
         }
 
-        let bounds = cached_bounds([ac.origin[0], ac.origin[1], ac.origin[0] + ac.size[0], ac.origin[1] + ac.size[1]], &instances[start + 1..]);
+        let bounds = cached_bounds([at[0], at[1], at[0] + at[2], at[1] + at[3]], &instances[start + 1..]);
         let mut h = rune_motion::Fx::default();
         h.write_u64(ac.node_id.0);
         // Blur is baked into the target, unlike opacity and clipping on the composite.
         h.write_u32(instances[start].params[2].to_bits());
         h.write_u8(self.srgb_blend as u8 | (text.smoothing as u8) << 1);
-        h.write_u32(ac.cur_scale.to_bits());
-        h.write_u32(ac.size[0].to_bits());
-        h.write_u32(ac.size[1].to_bits());
+        h.write_u32(raster_scale.to_bits());
+        h.write_u32(at[2].to_bits());
+        h.write_u32(at[3].to_bits());
         if let Some(key) = nodes[ac.node_index].vis.cache_key {
             h.write_u8(1);
             h.write_u64(key);
@@ -424,7 +437,7 @@ impl state::PaintState {
         // Relative to the layer's origin, every point an instance places included, so a scrolled
         // subtree signs as it did and keeps its raster.
         for inst in &instances[start + 1..] {
-            inst.hash_relative(ac.origin, &mut h);
+            inst.hash_relative(origin, &mut h);
         }
         let b0 = (bounds[0] - layer_grow).floor();
         let b1 = (bounds[1] - layer_grow).floor();
@@ -444,7 +457,7 @@ impl state::PaintState {
         }
         let mut sig = h.finish();
         if sig == 0 { sig = 1; }
-        let rel_bounds = [b0 - ac.origin[0], b1 - ac.origin[1], b2 - ac.origin[0], b3 - ac.origin[1]];
+        let rel_bounds = [b0 - origin[0], b1 - origin[1], b2 - origin[0], b3 - origin[1]];
         let glyphs = *glyph_count - glyph_start;
         let is_resident = text.atlas.resident_caches.get(&ac.node_id.0) == Some(&sig);
         if cached_materials.is_empty()
@@ -455,7 +468,7 @@ impl state::PaintState {
         }
         self.node_caches.insert(ac.node_id, NodeCache {
             signature: sig,
-            raster_scale: ac.cur_scale,
+            raster_scale,
             scale: ac.scale,
             env_scale: ac.env_scale,
             phase: RasterPhase::Raster { paint_hash: ac.paint_hash },
@@ -467,7 +480,15 @@ impl state::PaintState {
         if is_resident && surfaces.len() == surface_start {
             instances.truncate(start + 1);
         }
-        Self::seal_cache_marker(instances, marks, track_marks, start, [b0, b1, bw, bh], ac.node_id, sig);
+        let rect = if matches!(ac.pass, RasterPass::Land { .. }) {
+            if instances.len() > start + 1 {
+                text.atlas.cache_rasters.insert(ac.node_id.0, [b0, b1, bw, bh]);
+            }
+            composite_rect(ac.origin, rel_bounds, k)
+        } else {
+            [b0, b1, bw, bh]
+        };
+        Self::seal_cache_marker(instances, marks, track_marks, start, rect, ac.node_id, sig);
     }
 
     /// Finishes a cached layer's marker at `rect`, naming its cache entry and signature, and
@@ -488,7 +509,7 @@ impl state::PaintState {
     /// Captures materials emitted during a cache's paint pass in cache-local coordinates, then
     /// replays only those whose own box reaches into the cache's outer clip and viewport under the
     /// per-window material cap.
-    fn capture_and_filter_cached_materials(&mut self, ac: ActiveCache) -> Vec<CachedMaterial> {
+    fn capture_and_filter_cached_materials(&mut self, ac: ActiveCache, origin: [f32; 2], k: f32) -> Vec<CachedMaterial> {
         if self.materials.len() == ac.material_start {
             return Vec::new();
         }
@@ -506,8 +527,8 @@ impl state::PaintState {
                 material: draw.material,
                 params: draw.params,
                 rel_rect: [
-                    draw.rect[0] - ac.origin[0],
-                    draw.rect[1] - ac.origin[1],
+                    draw.rect[0] - origin[0],
+                    draw.rect[1] - origin[1],
                     draw.rect[2],
                     draw.rect[3],
                 ],
@@ -524,7 +545,7 @@ impl state::PaintState {
         Self::replay_cached_materials(
             &cached,
             ac,
-            1.0,
+            k,
             self.max_native_materials,
             &mut self.materials,
             &mut self.material_fallbacks,

@@ -16,6 +16,9 @@ pub(super) struct LayerScope {
     pub(super) hit_origin: [f32; 4],
     pub(super) primitive_start: usize,
     pub(super) surface_start: usize,
+    /// It opened its cache to draw at the pose its scale spring lands at (`RasterPass::Land`):
+    /// the walk draws its subtree there once it has finished it here.
+    pub(super) land: bool,
 }
 
 /// What closing a paint layer writes: the frame's instance, surface and mark streams, the text
@@ -63,6 +66,8 @@ pub(super) struct NodeLayers<'a> {
     pub(super) additive_parent: bool,
     pub(super) is_flight: bool,
     pub(super) allow_cache: bool,
+    /// The node whose cache the walk draws at its landing pose: its scope is already open.
+    pub(super) land_root: bool,
     pub(super) own_turn: Option<f32>,
     pub(super) node_turn: Option<&'a Turn>,
     pub(super) next: Option<usize>,
@@ -301,10 +306,13 @@ impl RuntimeCore {
         let NodeLayers {
             i, s, now, p, pinh, pcold, r, r_exact, radii, w, h, sc, scale_target, m,
             base_own, base_opacity, effective_opacity, paint_own, loop_value, loop_vis, hairline_alpha, mark, visible, dissolve,
-            additive_parent, is_flight, allow_cache, own_turn, node_turn, next, scale_motion, vp,
+            additive_parent, is_flight, allow_cache, land_root, own_turn, node_turn, next, scale_motion, vp,
             paint_state_hash, glyph_count, clip, fade, fade_origin, rounded, isolate,
             layers, active_cache,
         } = node;
+        if land_root {
+            return self.open_landed_root(i, r, w, h, (clip, fade, fade_origin, rounded, isolate), active_cache);
+        }
         let n = &self.tree.nodes[i];
         if allow_cache && n.vis_flags.cache() && self.paint.cache_live_scratch[i]
             && let Some(entry) = self.paint.node_caches.get_mut(&n.id)
@@ -314,6 +322,10 @@ impl RuntimeCore {
         let mut skip_paint = pinh.skip_paint();
         let mut in_cache = pinh.in_cache();
         let mut open_cache = false;
+        // Rune's own scale spring above says where this cache's scale lands: it draws there
+        // (`RasterPass::Land`), on a commit too, and composites that scaled until it does. Only
+        // the GPU renderer composites a texture drawn at another pose.
+        let land = scale_target.filter(|_| self.text.atlas.composites_rasters);
         // A scale changed by view commits may accompany arbitrary content edits. Draw
         // live until it rests instead of trusting a partial content hash or allocating a
         // new raster on each commit. Live-only transforms still composite the old raster.
@@ -322,9 +334,11 @@ impl RuntimeCore {
             && entry.commit_gen != self.commit.commit_gen()
         {
             if let Some(target) = scale_target {
-                entry.phase = RasterPhase::Live;
                 entry.scale = ScaleSettle::Still(target * s);
-                committed_scale_moving = true;
+                if land.is_none() {
+                    entry.phase = RasterPhase::Live;
+                    committed_scale_moving = true;
+                }
             } else if let Some(frame) = entry.committed_scale(sc * s, now) {
                 committed_scale_moving = true;
                 self.paint.scale_frame = Some(frame);
@@ -369,8 +383,9 @@ impl RuntimeCore {
             if !cache_vis {
                 skip_paint = true;
             } else {
-                let est_w = (est_bounds[2] - est_bounds[0]).ceil();
-                let est_h = (est_bounds[3] - est_bounds[1]).ceil();
+                let grow = land.map_or(1.0, |t| (t / sc.max(1e-4)).max(1.0));
+                let est_w = ((est_bounds[2] - est_bounds[0]) * grow).ceil();
+                let est_h = ((est_bounds[3] - est_bounds[1]) * grow).ceil();
                 if est_w <= crate::render::MAX_CACHE_DIM as f32 && est_h <= crate::render::MAX_CACHE_DIM as f32 {
                     open_cache = true;
                 }
@@ -570,16 +585,22 @@ impl RuntimeCore {
                     h.write_u32(pcold.brightness.to_bits());
                     h.finish()
                 };
+                let raster_scale = land.map_or(eff_scale, |t| t * s);
                 let (scale, pass, frame) =
                     if let Some(entry) = self.paint.node_caches.get(&node_id) {
                         let is_resident = self.text.atlas.resident_caches.get(&node_id.0) == Some(&entry.signature);
-                        entry.open(eff_scale, s, self.settled, now, self.commit.commit_gen(), is_resident,
+                        entry.open(raster_scale, s, self.settled, now, self.commit.commit_gen(), is_resident,
                             scale_motion, paint_hash, || self.paint.cache_check_scratch[i], glyph_count)
                     } else {
-                        (ScaleSettle::Still(eff_scale), RasterPass::Paint { glyph_start: glyph_count }, None)
+                        (ScaleSettle::Still(raster_scale), RasterPass::Paint { glyph_start: glyph_count }, None)
                     };
+                let pass = match pass {
+                    RasterPass::Paint { glyph_start } if (raster_scale - eff_scale).abs() > 1e-4 =>
+                        RasterPass::Land { glyph_start, at: [0.0; 4], scale: raster_scale },
+                    pass => pass,
+                };
                 if frame.is_some() { self.paint.scale_frame = frame; }
-                if matches!(pass, RasterPass::Elide { .. }) {
+                if !matches!(pass, RasterPass::Paint { .. }) {
                     skip_paint = true;
                 }
                 *active_cache = Some(ActiveCache {
@@ -627,6 +648,43 @@ impl RuntimeCore {
             hit_origin,
             primitive_start,
             surface_start,
+            land: open_cache && active_cache.is_some_and(|ac| matches!(ac.pass, RasterPass::Land { .. })),
+        }
+    }
+
+    /// Node `i`, drawn at its landing pose `r` into the cache scope the walk at its current pose
+    /// opened for it: inside it, as that walk's children are, with the scope's opacity and clips
+    /// applied where it composites.
+    #[allow(clippy::type_complexity)]
+    fn open_landed_root(
+        &mut self,
+        i: usize,
+        r: [f32; 4],
+        w: f32,
+        h: f32,
+        (clip, fade, fade_origin, rounded, isolate): (&mut [f32; 4], &mut [f32; 4], &mut [f32; 4], &mut Option<([f32; 4], [f32; 4])>, &mut bool),
+        active_cache: &mut Option<ActiveCache>,
+    ) -> LayerScope {
+        if let Some(ac) = active_cache.as_mut().filter(|ac| ac.node_index == i)
+            && let RasterPass::Land { at, .. } = &mut ac.pass
+        {
+            *at = [r[0], r[1], w, h];
+        }
+        *clip = NO_CLIP; *fade = [0.0; 4]; *fade_origin = NO_CLIP; *rounded = None; *isolate = true;
+        LayerScope {
+            o: 1.0,
+            skip_paint: false,
+            in_cache: true,
+            open_cache: true,
+            blur_hole: None,
+            effect_emitted: false,
+            glyphs_clear: false,
+            hit_clip: NO_CLIP,
+            hit_fade: [0.0; 4],
+            hit_origin: NO_CLIP,
+            primitive_start: self.instances.len(),
+            surface_start: self.surfaces.len(),
+            land: false,
         }
     }
 }

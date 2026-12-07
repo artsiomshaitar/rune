@@ -1,0 +1,8 @@
+{
+  "events": [
+    { "t": 0.25, "type": "tap", "key": "card-0", "expect": "smooth", "element": "card-0" },
+    { "t": 1.2, "type": "tap", "key": "card-1", "expect": "smooth", "element": "card-1" },
+    { "t": 1.4, "type": "tap", "key": "card-2", "expect": "smooth", "element": "card-2" },
+    { "t": 2.4, "type": "tap", "key": "card-2", "expect": "smooth", "element": "card-2" }
+  ]
+}

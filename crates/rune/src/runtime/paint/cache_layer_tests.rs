@@ -258,15 +258,24 @@ fn a_cached_el_scale_animation_stops_asking_for_frames_when_it_lands() {
             ),
         )
     }
-    for (name, view) in [("self", self_cached as fn(&f32, &mut Cx<f32>) -> El), ("child", child_cached)] {
+    let cases = [("self", self_cached as fn(&f32, &mut Cx<f32>) -> El, "scaled"), ("child", child_cached, "cache")];
+    for ((name, view, cache), landing) in cases.into_iter().flat_map(|c| [(c, false), (c, true)]) {
         let mut rt = Runtime::new(0.9f32, view, (64.0, 64.0), Env::new(true, 1.0));
+        // What the GPU renderer says: it composites a texture drawn at the landing scale.
+        rt.text.atlas.composites_rasters = landing;
         rt.frame(0.0);
         let id = rt.tree.nodes.iter().find(|n| n.key.as_deref() == Some("scaled")).unwrap().id;
+        let cache = rt.tree.nodes.iter().find(|n| n.key.as_deref() == Some(cache)).unwrap().id;
         rt.update(|k, _| *k = 1.0);
         let mut animating_frames = 0usize;
         let mut landed_animating = None;
+        let mut first_cached = None;
         for _ in 0..240 {
             let wants = rt.frame(1.0 / 60.0);
+            let entry = &rt.paint.node_caches[&cache];
+            if first_cached.is_none() && matches!(entry.phase, RasterPhase::Raster { .. }) {
+                first_cached = Some((entry.raster_scale, rt.scene.store().is_animating(id, P_SCALE)));
+            }
             if rt.scene.store().is_animating(id, P_SCALE) {
                 animating_frames += 1;
             } else {
@@ -275,6 +284,11 @@ fn a_cached_el_scale_animation_stops_asking_for_frames_when_it_lands() {
             }
         }
         assert!(animating_frames > 0, "{name}: P_SCALE spring animated");
+        // A cache under the spring draws at the landing scale from the spring's first frame (one
+        // on the scaled node itself draws live while its own scale moves).
+        if landing && name == "child" {
+            assert_eq!(first_cached, Some((1.0, true)), "{name}: rasterized at the landing scale while the spring runs");
+        }
         assert_eq!(landed_animating, Some(false), "{name}: no trailing settle frames after landing");
         assert!(rt.paint.scale_frame.is_none(), "{name}: scale_frame cleared on landing");
     }

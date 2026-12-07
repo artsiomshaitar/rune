@@ -4,6 +4,8 @@ use crate::{Anim, Color, Cx, El, Env, Runtime, el};
 
 /// A focusable card: its shadow plate is an `El::cache` child under the card's `El::scale`
 /// spring. `keep` leaves the plate mounted at opacity 0 while unfocused instead of unmounting it.
+/// The plate's shadows mount without an entrance of their own: each one's default fade-in would
+/// be motion inside the cache, which draws it live until the last fade settles.
 #[derive(Clone, Copy)]
 struct Card { focused: bool, keep: bool }
 
@@ -18,7 +20,8 @@ fn card_view(s: &Card, _: &mut Cx<Card>) -> El {
             .transition_motion(Anim::INSTANT, Anim::INSTANT);
         for k in 0..12 {
             plate = plate.child(el().size(120.0, 80.0).absolute(0.0, 0.0).radius(12.0)
-                .shadow(2.0 + k as f32, 4.0 + 3.0 * k as f32, Color { r: 0.0, g: 0.0, b: 0.0, a: 0.08 }));
+                .shadow(2.0 + k as f32, 4.0 + 3.0 * k as f32, Color { r: 0.0, g: 0.0, b: 0.0, a: 0.08 })
+                .transition_motion(Anim::INSTANT, Anim::INSTANT));
         }
         card = card.child(plate);
     }
@@ -34,6 +37,7 @@ struct FocusCost {
     /// Frames that drew the plate's primitives straight into the window instead of compositing
     /// its texture.
     live: usize,
+    first_bytes: u64,
     peak_bytes: u64,
     end_bytes: u64,
 }
@@ -68,6 +72,7 @@ fn focus_cost(keep: bool) -> Option<FocusCost> {
     loop {
         let wants = run(&mut rt, &mut renderer);
         let stats = renderer.layer_stats();
+        if cost.frames == 0 { cost.first_bytes = stats.bytes; }
         let cached = rt.instances.iter().any(|i| i.params[1] == KIND_LAYER && i.params[3] == 1.0);
         cost.frames += 1;
         cost.rasters += usize::from(stats.extra_passes > 0);
@@ -84,19 +89,17 @@ fn focus_cost(keep: bool) -> Option<FocusCost> {
 const PLATE: u64 = 256 * 256 * 8;
 
 #[test]
-fn a_cache_mounted_with_a_focus_scale_spring_draws_live_until_it_rests_then_rasterizes() {
+fn a_cache_mounted_with_a_focus_scale_spring_rasterizes_once_at_the_scale_it_lands_at() {
     let Some(cost) = focus_cost(false) else { return };
-    assert_eq!(cost.live, cost.frames - 1, "{cost:?}");
-    assert_eq!(cost.rasters, 1, "{cost:?}");
-    assert_eq!((cost.peak_bytes, cost.end_bytes), (PLATE, PLATE), "the unmounted plate's texture was parked: {cost:?}");
+    assert_eq!((cost.rasters, cost.live), (1, 0), "{cost:?}");
+    assert_eq!((cost.first_bytes, cost.peak_bytes, cost.end_bytes), (PLATE, PLATE, PLATE), "the unmounted plate's texture was parked: {cost:?}");
 }
 
 #[test]
-fn a_kept_cache_shown_with_a_focus_scale_spring_draws_live_until_it_lands() {
+fn a_kept_cache_shown_with_a_focus_scale_spring_composites_the_texture_it_kept() {
     let Some(cost) = focus_cost(true) else { return };
-    assert_eq!(cost.live, cost.frames - 1, "{cost:?}");
-    assert_eq!(cost.rasters, 0, "{cost:?}");
-    assert_eq!((cost.peak_bytes, cost.end_bytes), (PLATE, PLATE), "{cost:?}");
+    assert_eq!((cost.rasters, cost.live), (0, 0), "{cost:?}");
+    assert_eq!((cost.first_bytes, cost.peak_bytes, cost.end_bytes), (PLATE, PLATE, PLATE), "{cost:?}");
 }
 
 #[derive(Clone, Copy)]
